@@ -651,6 +651,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round
 .service__prices li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: .98rem; }
 .service__prices span { color: var(--text-muted); }
 .service__prices small { display: block; font-size: .82rem; color: var(--text-dim); }
+.service__prices .nowrap { white-space: nowrap; color: inherit; } /* กันคำไทยยาวถูกตัดกลางคำ เช่น อาฟเตอร์ปาร์ตี้ */
 .service__prices b { flex-shrink: 0; font-family: var(--font-heading); font-weight: 500; color: var(--text); text-align: right; }
 .service__note { margin: -14px 0 22px; font-size: .88rem; color: var(--text-dim); }
 .service__list { margin: 20px 0 26px; display: grid; gap: 8px; font-size: 1rem; }

@@ -917,6 +917,14 @@
 
     /* --- รวมค่าใช้จ่าย (ประมาณการจากราคาใน BOOKING) --- */
     const baht = (n) => `${n.toLocaleString('en-US')} บาท`;
+    // addon.pkgs = ใช้ได้กับแพ็กเกจไหนบ้าง (ไม่ใส่ = ทุกแพ็กเกจ) เช่นแพ็กเกจที่รวมช่างภาพ 2 คนแล้วไม่ต้องให้เพิ่มช่างภาพ
+    const addonFits = (a) => !a.pkgs || !state.pkg || a.pkgs.includes(state.pkg);
+    function syncAddons() {
+      $$('input[name="addon"]', el.pkgs).forEach((input) => {
+        const a = (currentType()?.addons || []).find((x) => x.id === input.value);
+        input.closest('.addon').hidden = Boolean(a && !addonFits(a));
+      });
+    }
     function estimate() {
       const pkg = currentPkg();
       if (!pkg) return null;
@@ -926,7 +934,7 @@
       else if (pkg.hourlyRate) base = h * pkg.hourlyRate;
       else if (pkg.amount) base = pkg.amount;
       if (base == null) return null;
-      const addons = (currentType().addons || []).filter((a) => state.addons.has(a.id))
+      const addons = (currentType().addons || []).filter((a) => state.addons.has(a.id) && addonFits(a))
         .map((a) => ({ label: a.label, amount: a.byPkg?.[pkg.id] ?? a.amount ?? (a.perDay || 0) * (pkg.days || 1) }));
       return {
         base, addons, from: Boolean(pkg.from),
@@ -934,7 +942,7 @@
       };
     }
     const totalText = (est) => (est ? `${est.from ? 'เริ่มต้น ' : ''}${baht(est.total)}` : 'สอบถามราคา');
-    const addonLabels = () => (currentType()?.addons || []).filter((a) => state.addons.has(a.id)).map((a) => a.label);
+    const addonLabels = () => (currentType()?.addons || []).filter((a) => state.addons.has(a.id) && addonFits(a)).map((a) => a.label);
     const sumBox = $('#bookingSum');
 
     /* --- การ์ดสรุปการจอง: ภาพเปลี่ยนตามประเภทงาน + แถบความคืบหน้า --- */
@@ -1057,6 +1065,7 @@
         return;
       }
       state.pkg = e.target.value;
+      syncAddons();
       onSelectionChange();
     });
     el.calGrid.addEventListener('click', (e) => {

@@ -410,12 +410,12 @@ const BOOKING = {
     { id: 'wedding', label: 'งานแต่ง', price: 'เริ่มต้น 5,500 บาท', image: 'images/strip/wedding-12-portrait.jpg',
       note: 'ไฟสตูดิโอ · ไม่จำกัดรูป · ราคายังไม่รวมค่าเดินทาง',
       addons: [
-        { id: 'photographer', label: 'เพิ่มช่างภาพอีก 1 คน', detail: 'เก็บได้หลายมุมพร้อมกัน ไม่พลาดทุกช่วงสำคัญ', price: '+4,000 บาท', amount: 4000 },
+        { id: 'photographer', label: 'เพิ่มช่างภาพอีก 1 คน', detail: 'เก็บได้หลายมุมพร้อมกัน ไม่พลาดทุกช่วงสำคัญ', price: '+4,000 บาท', amount: 4000, pkgs: ['ceremony', 'reception'] }, // แพ็กเกจเหมามีช่างภาพ 2 คนแล้ว
       ],
       packages: [
       { id: 'ceremony', label: 'พิธีเช้า (เช้า–เที่ยง)', price: '5,500 บาท', amount: 5500, ranges: [['06:00', '12:00']] },
       { id: 'reception', label: 'งานเลี้ยง (เย็น–ดึก)', price: '5,500 บาท', amount: 5500, ranges: [['17:00', '22:00']] },
-      { id: 'both', label: 'พิธีเช้า + งานเลี้ยง', price: '11,000 บาท', amount: 11000, ranges: [['06:00', '12:00'], ['17:00', '22:00']] }, // TODO: ยืนยันราคาเหมา 2 ช่วง
+      { id: 'both', label: 'เหมาทั้งวัน: เช้า + เย็น + อาฟเตอร์ปาร์ตี้ · ช่างภาพ 2 คน แถมระบบ QR Code', price: '13,999 บาท', amount: 13999, ranges: [['06:00', '12:00'], ['17:00', '24:00']] }, // แขกสแกน QR ดูรูปในงานได้ทันที
     ] },
     { id: 'prewedding', label: 'พรีเวดดิ้ง', price: 'สอบถามราคา', image: 'images/strip/wedding-16-portrait.jpg', packages: [
       { id: 'hourly', label: 'รายชั่วโมง', hourly: true, maxHours: 8 },
@@ -430,7 +430,7 @@ const BOOKING = {
     { id: 'ordination', label: 'งานอุปสมบท', price: 'เริ่มต้น 6,000 บาท', image: 'images/strip/ordination-46-portrait.jpg',
       note: 'ไฟสตูดิโอ · ไม่จำกัดรูป · ราคายังไม่รวมค่าเดินทาง',
       addons: [
-        { id: 'photographer', label: 'เพิ่มช่างภาพอีก 1 คน', detail: 'เก็บได้หลายมุมพร้อมกัน · แพ็กเกจ 2 วัน แถมระบบ QR Code', price: '1 วัน +3,500 บาท · 2 วัน +4,500 บาท', byPkg: { day1: 3500, day2: 4500 } },
+        { id: 'photographer', label: 'เพิ่มช่างภาพอีก 1 คน', detail: 'เก็บได้หลายมุมพร้อมกัน · แพ็กเกจ 2 วัน แถมระบบ QR Code แขกสแกนดูรูปในงานได้ทันที', price: '1 วัน +3,500 บาท · 2 วัน +4,500 บาท', byPkg: { day1: 3500, day2: 4500 } },
       ],
       packages: [
       { id: 'day1', label: '1 วัน', price: '6,000 บาท', amount: 6000, ranges: [['06:00', '18:00']] },
