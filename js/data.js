@@ -396,7 +396,7 @@ const BOOKING = {
 
   // ranges = ช่วงเวลาตายตัว / hourly = เลือกเวลาเริ่มเอง (minHours–maxHours ชม.) / price = ข้อความราคาบนปุ่ม
   // ตัวเลขสำหรับคำนวณ "รวมค่าใช้จ่าย": amount = ราคาตายตัว / hourlyRate = ต่อชั่วโมง / pairRate = ราคาเหมา 2 ชม.
-  //   days = จำนวนวันติดกัน (เช่นงานบวช 2 วัน) / addon: amount = ครั้งเดียว, perDay = คิดต่อวัน
+  //   days = จำนวนวันติดกัน (เช่นงานบวช 2 วัน) / addon: amount = ครั้งเดียว, perDay = คิดต่อวัน, byPkg = ราคาตามแพ็กเกจ { <package id>: ราคา }
   //   from: true = ราคาเริ่มต้น (แสดงว่า "เริ่มต้น")
   // addons = ตัวเลือกเพิ่มที่ลูกค้ากดเลือกได้ / note = หมายเหตุใต้ตัวเลือกแพ็กเกจ
   // ⚠️ ราคาให้ตรงกับการ์ดบริการใน index.html
@@ -408,7 +408,7 @@ const BOOKING = {
       { id: 'fullday', label: 'เต็มวัน', price: '5,500 บาท', amount: 5500, ranges: [['07:00', '17:00']] },
     ] },
     { id: 'wedding', label: 'งานแต่ง', price: 'เริ่มต้น 5,500 บาท', image: 'images/strip/wedding-12-portrait.jpg',
-      note: 'ช่างภาพ 1 คน กล้อง 2 ตัว + ไฟสตูดิโอ · ไม่จำกัดรูป · ราคายังไม่รวมค่าเดินทาง',
+      note: 'ไฟสตูดิโอ · ไม่จำกัดรูป · ราคายังไม่รวมค่าเดินทาง',
       addons: [
         { id: 'photographer', label: 'เพิ่มช่างภาพอีก 1 คน', detail: 'เก็บได้หลายมุมพร้อมกัน ไม่พลาดทุกช่วงสำคัญ', price: '+4,000 บาท', amount: 4000 },
       ],
@@ -428,13 +428,13 @@ const BOOKING = {
       { id: 'class', label: 'ถ่ายทั้งห้อง', price: 'เริ่มต้น 4,000 บาท / 3 ชม.', amount: 4000, from: true, hourly: true, minHours: 3, maxHours: 6 },
     ] },
     { id: 'ordination', label: 'งานอุปสมบท', price: 'เริ่มต้น 6,000 บาท', image: 'images/strip/ordination-46-portrait.jpg',
-      note: 'ช่างภาพ 1 คน กล้อง 2 ตัว + ไฟสตูดิโอ · ไม่จำกัดรูป · ราคายังไม่รวมค่าเดินทาง',
+      note: 'ไฟสตูดิโอ · ไม่จำกัดรูป · ราคายังไม่รวมค่าเดินทาง',
       addons: [
-        { id: 'photographer', label: 'เพิ่มช่างภาพอีก 1 คน', detail: 'เก็บได้หลายมุมพร้อมกัน ไม่พลาดทุกช่วงสำคัญ', price: '+3,000 บาท/วัน', perDay: 3000 },
+        { id: 'photographer', label: 'เพิ่มช่างภาพอีก 1 คน', detail: 'เก็บได้หลายมุมพร้อมกัน · แพ็กเกจ 2 วัน แถมระบบ QR Code', price: '1 วัน +3,500 บาท · 2 วัน +4,500 บาท', byPkg: { day1: 3500, day2: 4500 } },
       ],
       packages: [
       { id: 'day1', label: '1 วัน', price: '6,000 บาท', amount: 6000, ranges: [['06:00', '18:00']] },
-      { id: 'day2', label: '2 วัน', price: '7,500 บาท', amount: 7500, days: 2, ranges: [['06:00', '18:00']] }, // days: 2 = ใช้ 2 วันติดกัน (วันที่เลือก + วันถัดไป)
+      { id: 'day2', label: '2 วัน', price: '8,000 บาท', amount: 8000, days: 2, ranges: [['06:00', '18:00']] }, // days: 2 = ใช้ 2 วันติดกัน (วันที่เลือก + วันถัดไป)
     ] },
     // งานประเภทอื่น: ลูกค้าเลือกวันเวลา แล้วต้องเล่ารายละเอียดงานในช่อง "รายละเอียด" (requireNote)
     { id: 'other', label: 'งานอื่นๆ', price: 'ระบุรายละเอียดงาน', image: 'images/strip/graduation-47.jpg', requireNote: true,

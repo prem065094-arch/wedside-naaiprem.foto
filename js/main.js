@@ -927,7 +927,7 @@
       else if (pkg.amount) base = pkg.amount;
       if (base == null) return null;
       const addons = (currentType().addons || []).filter((a) => state.addons.has(a.id))
-        .map((a) => ({ label: a.label, amount: a.amount ?? (a.perDay || 0) * (pkg.days || 1) }));
+        .map((a) => ({ label: a.label, amount: a.byPkg?.[pkg.id] ?? a.amount ?? (a.perDay || 0) * (pkg.days || 1) }));
       return {
         base, addons, from: Boolean(pkg.from),
         total: base + addons.reduce((sum, a) => sum + a.amount, 0),
