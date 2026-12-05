@@ -119,6 +119,11 @@ body.is-view .q-main { display: block; max-width: 880px; }
 .doc__meta dt { color: var(--ink-dim); }
 .doc__meta dd { font-weight: 500; }
 
+.doc__check { margin: -8px 0 18px; padding: 10px 14px; border-radius: 10px; background: #fff7e0; border: 1px solid #f1d98c; font-size: .9rem; }
+.doc__check b { font-weight: 600; }
+.doc__check.is-cancel { background: #fdecec; border-color: #f2b8b8; }
+.doc__msg { margin: -8px 0 18px; padding: 12px 16px; border-left: 3px solid var(--ink); background: var(--paper-soft); border-radius: 0 10px 10px 0; }
+.doc__msg p { white-space: pre-line; overflow-wrap: anywhere; }
 .doc__cols { display: grid; grid-template-columns: 1fr 1.35fr; gap: 14px; margin-bottom: 22px; }
 .doc__box { padding: 14px 16px; border-radius: 10px; background: var(--paper-soft); }
 .doc__kv { display: grid; gap: 3px; }
@@ -225,6 +230,7 @@ body.is-view .q-main { display: block; max-width: 880px; }
   .doc__table tr, .doc__pay, .doc__terms, .doc__foot, .doc__bottom { break-inside: avoid; }
   /* บีบระยะให้จบใน A4 หน้าเดียว */
   .doc__head { padding-bottom: 10px; }
+  .doc__check, .doc__msg { margin-bottom: 12px; padding-top: 7px; padding-bottom: 7px; }
   .doc__meta { margin: 8px 0 12px; }
   .doc__cols { margin-bottom: 12px; }
   .doc__box { padding: 10px 14px; }

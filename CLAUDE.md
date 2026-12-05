@@ -33,7 +33,9 @@
 ## โครงสร้างไฟล์
 ```
 index.html        หน้าหลัก: โครงทุก section (ข้อความไทย, meta/OG, Google Fonts)
-quote.html        ใบเสนอราคา / สรุปการจอง / ใบยืนยันการจอง — เปรมใช้เอง (noindex, ไม่มีลิงก์จากเว็บ) ใช้ css/quote.css + js/quote.js
+quote.html        เอกสารสรุปการจอง/ใบเสนอราคา (noindex, ไม่มีลิงก์จากเว็บ) ใช้ css/quote.css + js/quote.js
+                  ★ ใช้หลัก = สรุปการจองอัตโนมัติ: Apps Script สร้างลิงก์ quote.html#b=<แถวในชีต> ให้ทุกการจอง (คอลัมน์ "สรุปการจอง" + อีเมล)
+                  #e= เปิดการจองเดียวกันในฟอร์มให้เปรมแก้ก่อนส่ง / quote.html เปล่า = ฟอร์มทำใบเสนอราคาเอง (เปรมบอกว่าไม่ได้ต้องการแบบนี้เป็นหลัก)
 booking.html      หน้าจองคิว (หัวหน้าภาพแนวตั้ง 4 ช่อง + การ์ดเลือกงานแบบภาพ + ปฏิทิน + การ์ดสรุป/รวมค่าใช้จ่าย) ใช้ css/js ชุดเดียวกัน
 css/style.css     design tokens (:root) → base → components → sections → responsive → reduced-motion
 js/data.js        ★ ข้อมูลที่แก้บ่อย: CONTACT, SETTINGS, STATS, GALLERY, COVER, STRIP, BOOKING, REVIEWS
@@ -74,6 +76,7 @@ apps-script/Code.gs   หลังบ้านระบบจอง (วาง�
   - งาน 2 วัน: ปฏิทินเช็กว่าว่างทั้ง 2 วัน แต่ชีต/หลังบ้านบันทึกและเช็กชนแค่วันแรก (ช่วงวันที่อยู่ในคอลัมน์ "แพ็กเกจ")
   - `requireNote: true` (งานอื่นๆ) = ช่องรายละเอียดเป็นช่องบังคับ → แสดงยอดรวมในการ์ดสรุปและเหนือปุ่มส่ง และส่งไปกับคอลัมน์ "แพ็กเกจ" ในชีต
   - การเช็กเวลาชน (รวมเวลาเผื่อเดินทาง `BUFFER_MINUTES`) มีทั้งในเว็บ (`clash` ใน main.js) และหลังบ้าน (`conflicts_` ใน Code.gs) — **ต้องแก้ให้ตรงกันเสมอ**
+  - สรุปการจอง: `summaryLinks_` ใน Code.gs ใส่คอลัมน์ใน JSON → `fromBooking()` ใน quote.js แยกช่อง "แพ็กเกจ" (`<แพ็กเกจ>[ (N ชม.)][ + ตัวเลือก] · <ยอด>`) กลับเป็นรายการราคา — **เปลี่ยนรูปแบบ pkgLabel/ข้อความแพ็กเกจใน main.js ต้องแก้ fromBooking ให้ตรง** / ลิงก์แนบสลิป `booking.html#pf={slipCode, phone}` (ไม่สร้างการจองซ้ำ)
   - สถานะที่ทำให้ไม่ว่าง: `รอตรวจสลิป`, `มัดจำแล้ว` / `มัดจำแล้ว` ขึ้นไปลง Google Calendar อัตโนมัติ
   - แก้ Code.gs แล้วต้อง Deploy → Manage deployments → New version (URL เดิม)
 - **QUOTE** — ค่าเริ่มต้นของใบเสนอราคา (`quote.html`): `depositPercent`, `validDays`, `perks` (สิ่งที่ได้รับต่อประเภทงาน ให้ตรงกับการ์ดบริการ), `extraPerks` (`'type.pkg'` / `'type.pkg+addon'`), `terms`

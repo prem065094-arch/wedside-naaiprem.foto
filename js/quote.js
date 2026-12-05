@@ -2,6 +2,8 @@
    naaiprem.foto — ใบเสนอราคา / สรุปการจอง (quote.html)
    • โหมดแก้ไข: เปรมกรอกฟอร์ม → เอกสารด้านข้างอัปเดตทันที → คัดลอกลิงก์ / ข้อความ / บันทึก PDF
    • โหมดดู (quote.html#q=...): ลูกค้าเห็นเฉพาะเอกสาร + ปุ่มจองคิวและแนบสลิป / บันทึก PDF / ทักเพจ
+   • สรุปการจองอัตโนมัติ (quote.html#b=...): Apps Script สร้างลิงก์จากแถวในชีตการจอง → ลูกค้าตรวจรายละเอียด
+     #e=... = ข้อมูลการจองเดียวกัน แต่เปิดในฟอร์มให้เปรมแก้ก่อนส่ง (เพิ่มค่าเดินทาง ส่วนลด ฯลฯ)
    ราคาแพ็กเกจ ตัวเลือกเพิ่ม และบัญชีรับมัดจำ ดึงจาก BOOKING ใน data.js / ข้อความเริ่มต้นจาก QUOTE
    ===================================================================== */
 (() => {
@@ -43,8 +45,8 @@
     const t = typeOf(s.type); const p = pkgOf(t, s.pkg);
     const lines = [];
     const detail = [p.hourly && s.hours ? `${s.hours} ชั่วโมง` : '', p.days > 1 ? `${p.days} วันติดกัน` : ''].filter(Boolean).join(' · ');
-    lines.push({ label: `${t.label} — ${p.label}`, detail, amount: num(s.price) });
-    (t.addons || []).filter((a) => s.addons.includes(a.id) && addonFits(a, p))
+    lines.push({ label: `${t.label} — ${s.pkgFree || p.label}`, detail, amount: num(s.price) });
+    if (!s.pkgFree) (t.addons || []).filter((a) => s.addons.includes(a.id) && addonFits(a, p))
       .forEach((a) => lines.push({ label: a.label, detail: a.detail || '', amount: addonAmount(a, p) }));
     if (num(s.travel)) lines.push({ label: 'ค่าเดินทาง', detail: s.province ? `ไป ${s.province}` : '', amount: num(s.travel) });
     s.items.filter((it) => it[0] && num(it[1])).forEach(([label, amt]) => lines.push({ label, detail: '', amount: num(amt) }));
@@ -68,6 +70,52 @@
   function dateText(s, p) {
     if (!s.date) return 'รอยืนยันวัน';
     return p.days > 1 ? `${thLong(s.date)} – ${thLong(addDays(s.date, p.days - 1))}` : thLong(s.date);
+  }
+
+  /* ---------- การจองจากชีต (Apps Script) → ข้อมูลเอกสาร ----------
+     ช่อง "แพ็กเกจ" ในชีต = "<แพ็กเกจ>[ (3 ชม.)][ + <ตัวเลือกเพิ่ม>] · <ยอดรวม>" (ดู pkgLabel/totalText ใน main.js) */
+  const STATUS_TEXT = {
+    'รอคุย': 'รอยืนยันรายละเอียด', 'รอตรวจสลิป': 'ได้รับสลิปแล้ว · รอตรวจยอด', 'มัดจำแล้ว': 'ยืนยันคิวแล้ว',
+    'ถ่ายแล้ว': 'ถ่ายเสร็จแล้ว', 'ส่งงานแล้ว': 'ส่งงานแล้ว', 'ยกเลิก': 'ยกเลิกแล้ว',
+  };
+  const PAID_STATUSES = ['มัดจำแล้ว', 'ถ่ายแล้ว', 'ส่งงานแล้ว'];
+  function fromBooking(b) {
+    const t = TYPES.find((x) => x.label === b.type) || TYPES.find((x) => x.id === 'other') || TYPES[0];
+    const raw = String(b.pkg || '');
+    const cut = raw.lastIndexOf(' · ');
+    const left = cut === -1 ? raw : raw.slice(0, cut);
+    const totalTxt = cut === -1 ? '' : raw.slice(cut + 3);
+    const p = t.packages.filter((x) => left.startsWith(x.label)).sort((a, z) => z.label.length - a.label.length)[0];
+    const rest = p ? left.slice(p.label.length) : '';
+    const hours = num((rest.match(/\((\d+) ชม\.\)/) || [])[1]);
+    const addonLabels = rest.split(' + ').slice(1).map((x) => x.trim());
+    const addons = p ? (t.addons || []).filter((a) => addonLabels.includes(a.label) && addonFits(a, p)).map((a) => a.id) : [];
+    const paid = PAID_STATUSES.includes(b.status);
+    const s = normalize({
+      src: 'b', doc: paid ? 'confirm' : 'summary', no: String(b.code || ''), issued: String(b.created || '').slice(0, 10),
+      status: String(b.status || ''), name: b.name, phone: b.phone, contact: b.contact,
+      type: t.id, pkg: p ? p.id : t.packages[0].id, hours: hours || (p && p.minHours) || 1, addons,
+      date: /^\d{4}-\d{2}-\d{2}$/.test(b.date || '') ? b.date : '',
+      time: String(b.time || '').split(',').map((x) => x.trim().replace('-', '–')).filter(Boolean).map((x) => `${x} น.`).join(' และ '),
+      place: b.place, province: b.province, people: b.people, note: String(b.note || '').slice(0, 600),
+      paid, paidDate: '', pay: true, perks: '', travel: 0, items: [], discount: 0,
+      depPct: paid ? 0 : QUOTE.depositPercent,
+    });
+    const pk = pkgOf(t, s.pkg);
+    if (p) s.price = pkgPrice(pk, s.hours);
+    else { s.pkgFree = left || t.label; s.price = num(totalTxt.replace(/[^\d]/g, '')); } // จับคู่ไม่ได้ → ใช้ข้อความ/ยอดจากชีต
+    if (p && p.hourly) s.start = (s.time.match(/^(\d{2}:\d{2})/) || [])[1] || s.start;
+    s.perks = defaultPerks(s);
+    const total = compute(s).total;
+    s.deposit = s.depPct ? Math.round((total * s.depPct) / 100 / 100) * 100 : 0;
+    return s;
+  }
+  async function readHash(prefix) {
+    const m = location.hash.match(new RegExp(`^#${prefix}=([\\w-]+)`));
+    if (!m) return null;
+    try {
+      return JSON.parse(new TextDecoder().decode(unb64url(m[1])));
+    } catch (e) { return null; }
   }
 
   /* ---------- ลิงก์: ข้อมูลอยู่หลัง # (บีบอัดถ้าเบราว์เซอร์รองรับ) ---------- */
@@ -102,6 +150,8 @@
     return `${SITE}booking.html#pf=${b64url(new TextEncoder().encode(JSON.stringify(pf)))}`;
   }
 
+  const slipLink = (s) => `${SITE}booking.html#pf=${b64url(new TextEncoder().encode(JSON.stringify({ slipCode: s.no, phone: s.phone })))}`;
+
   /* ---------- เอกสาร ---------- */
   const DOCS = {
     quote: ['ใบเสนอราคา', 'Quotation'],
@@ -118,7 +168,10 @@
     const terms = lines(s.terms);
     terms.push(num(s.travel) ? 'ราคานี้รวมค่าเดินทางแล้ว' : 'ราคายังไม่รวมค่าเดินทาง (ถ้ามี จะแจ้งก่อนยืนยัน)');
     if (s.doc === 'quote' && s.issued) terms.unshift(`ใบเสนอราคานี้ยืนราคาถึง ${thShort(addDays(s.issued, num(s.valid) || QUOTE.validDays))}`);
-    const meta = [['เลขที่', s.no], ['วันที่ออก', s.issued ? thShort(s.issued) : '']];
+    const fromSheet = s.src === 'b';
+    const meta = fromSheet
+      ? [['รหัสจอง', s.no], ['วันที่จอง', s.issued ? thShort(s.issued) : ''], ['สถานะ', STATUS_TEXT[s.status] || s.status]]
+      : [['เลขที่', s.no], ['วันที่ออก', s.issued ? thShort(s.issued) : '']];
     if (s.doc === 'quote' && s.issued) meta.push(['ยืนราคาถึง', thShort(addDays(s.issued, num(s.valid) || QUOTE.validDays))]);
     const job = [
       ['ประเภทงาน', `${c.t.label} · ${c.p.label.split(' · ')[0]}`], // ชื่อแพ็กเกจย่อ (ตัดส่วนหลัง · ) รายละเอียดเต็มอยู่ในตาราง
@@ -126,6 +179,7 @@
       ['เวลา', s.time || 'รอยืนยันเวลา'],
       ['สถานที่', [s.place, s.province].filter(Boolean).join(', ') || 'รอยืนยันสถานที่'],
     ];
+    if (s.people) job.push(['จำนวนคน', s.people]);
     const cust = [['ชื่อ', s.name || '—'], ['โทร', s.phone], ['Facebook / LINE', s.contact]].filter(([, v]) => v);
     const kv = (rows) => rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
 
@@ -135,11 +189,15 @@
         <div class="doc__title"><h1>${esc(title)}</h1><p>${esc(en)}</p></div>
       </header>
       <dl class="doc__meta">${kv(meta.filter(([, v]) => v))}</dl>
+      ${fromSheet && s.status === 'ยกเลิก' ? '<p class="doc__check is-cancel">การจองนี้ถูกยกเลิกแล้ว หากมีข้อสงสัย ทักเพจ NAAI PREM ได้เลย</p>'
+        : fromSheet && !paid ? '<p class="doc__check"><b>กรุณาตรวจสอบรายละเอียดการจอง</b> วันที่ เวลา และสถานที่ หากมีส่วนไหนไม่ถูกต้อง แจ้งเราทางเพจ NAAI PREM ได้เลย</p>' : ''}
 
       <div class="doc__cols">
         <section class="doc__box"><h2>ลูกค้า</h2><dl class="doc__kv">${kv(cust)}</dl></section>
         <section class="doc__box"><h2>รายละเอียดงาน</h2><dl class="doc__kv">${kv(job)}</dl></section>
       </div>
+
+      ${s.note ? `<section class="doc__msg"><h2>รายละเอียดเพิ่มเติมจากลูกค้า</h2><p>${esc(s.note)}</p></section>` : ''}
 
       <table class="doc__table">
         <thead><tr><th>รายการ</th><th>จำนวนเงิน (บาท)</th></tr></thead>
@@ -155,7 +213,7 @@
           <div class="doc__total"><span>ยอดรวมทั้งสิ้น</span><b>${baht(c.total)} <small>บาท</small></b></div>
           ${c.deposit ? `<div class="doc__dep${paid ? ' is-paid' : ''}"><span>${paid ? 'ชำระมัดจำแล้ว' : 'มัดจำเพื่อล็อกคิว'}${paid && s.paidDate ? ` · ${esc(thShort(s.paidDate))}` : ''}</span><b>${baht(c.deposit)}</b></div>
           <div><span>คงเหลือชำระวันถ่าย</span><b>${baht(c.remaining)}</b></div>` : ''}
-          ${paid && c.deposit ? `<p class="doc__stamp">ยืนยันคิวแล้ว<small>รับมัดจำ ${baht(c.deposit)} บาท</small></p>` : ''}
+          ${paid ? `<p class="doc__stamp">ยืนยันคิวแล้ว${c.deposit ? `<small>รับมัดจำ ${baht(c.deposit)} บาท</small>` : ''}</p>` : ''}
         </section>
       </div>
 
@@ -166,7 +224,7 @@
           <h2>ช่องทางโอนมัดจำ</h2>
           <p>สแกน QR พร้อมเพย์ หรือโอนเข้าบัญชี</p>
           <p class="doc__acc"><b>${esc(DEP.bank || '')}</b><br>เลขที่บัญชี <b>${esc(DEP.accountNo || '')}</b><br>ชื่อบัญชี ${esc(DEP.accountName || '')}</p>
-          <p class="doc__note">โอนแล้วแนบสลิปที่ลิงก์จองคิว หรือส่งสลิปทางแชทเพจ NAAI PREM</p>
+          <p class="doc__note">โอนแล้วแนบสลิป${fromSheet ? 'ด้วยรหัสจอง ' + esc(s.no) : 'ที่ลิงก์จองคิว'} หรือส่งสลิปทางแชทเพจ NAAI PREM</p>
         </div>
       </section>` : ''}
 
@@ -175,7 +233,7 @@
       <footer class="doc__foot">
         <p class="doc__thanks">ขอบคุณที่ไว้วางใจให้ naaiprem.foto เก็บวันสำคัญของคุณ</p>
         <p>โทร ${esc(CONTACT.phoneLabel)} · Facebook เพจ NAAI PREM · IG naaiprem_photo · ${esc(SITE.replace(/^https:\/\//, '').replace(/\/$/, ''))}</p>
-        <div class="doc__sign"><span></span><p>ผู้เสนอราคา · เปรม (naaiprem.foto)</p></div>
+        <div class="doc__sign"><span></span><p>${s.doc === 'quote' ? 'ผู้เสนอราคา' : 'ผู้รับจอง'} · เปรม (naaiprem.foto)</p></div>
       </footer>`;
   }
 
@@ -186,6 +244,7 @@
     const L = [
       `📷 naaiprem.foto | ${title}${s.no ? ` ${s.no}` : ''}`,
       s.name ? `คุณ${s.name.replace(/^คุณ\s*/, '')}` : '',
+      s.src === 'b' && !paid ? 'รบกวนตรวจสอบรายละเอียดด้านล่าง ถ้าถูกต้องตอบกลับว่า "ถูกต้อง" ได้เลย มีส่วนไหนต้องแก้แจ้งได้เลยครับ' : '',
       '━━━━━━━━━━━━',
       `งาน: ${c.t.label} · ${c.p.label}`,
       `วันที่: ${dateText(s, c.p)}`,
@@ -199,7 +258,7 @@
       num(s.travel) ? '' : '(ยังไม่รวมค่าเดินทาง)',
     ];
     if (!paid && c.deposit && s.pay) L.push('━━━━━━━━━━━━', `โอนมัดจำ: ${DEP.bank || ''} ${DEP.accountNo || ''}`, `ชื่อบัญชี ${DEP.accountName || ''} (หรือสแกน QR พร้อมเพย์ในลิงก์)`);
-    if (link) L.push('━━━━━━━━━━━━', `ดูรายละเอียดทั้งหมด${paid ? '' : ' และจองคิว/แนบสลิป'}:`, link);
+    if (link) L.push('━━━━━━━━━━━━', `ดูรายละเอียดทั้งหมด${paid ? '' : s.src === 'b' ? ' และแนบสลิปมัดจำ' : ' และจองคิว/แนบสลิป'}:`, link);
     L.push('', 'ขอบคุณที่ไว้วางใจ naaiprem.foto ครับ 🙏');
     return L.filter((x) => x !== '').join('\n').replace(/\n━━━━━━━━━━━━\n━━━━━━━━━━━━/g, '\n━━━━━━━━━━━━');
   }
@@ -222,10 +281,11 @@
   /* =====================================================================
      โหมดดู (ลูกค้า)
      ===================================================================== */
-  async function initView(code) {
+  async function initView(code, booking) {
     document.body.classList.add('is-view');
     let s;
-    try { s = await unpack(code); } catch (e) { s = null; }
+    if (booking) s = fromBooking(booking);
+    else { try { s = await unpack(code); } catch (e) { s = null; } }
     if (!s || !s.type) {
       $('#doc').innerHTML = '<p class="doc__error">ลิงก์นี้ไม่สมบูรณ์ ลองคัดลอกลิงก์จากแชทใหม่อีกครั้ง หรือทักเพจ NAAI PREM</p>';
       return;
@@ -234,11 +294,21 @@
     $('#doc').innerHTML = renderDoc(s);
     document.title = `${(DOCS[s.doc] || DOCS.quote)[0]}${s.no ? ` ${s.no}` : ''} — naaiprem.foto`;
     const paid = s.doc === 'confirm' || s.paid;
-    $('#viewActions').innerHTML = `
-      ${paid ? '' : `<a class="qb qb--primary qb--lg" href="${esc(bookingLink(s))}">ยืนยันจองคิว และแนบสลิปมัดจำ</a>`}
-      <button type="button" class="qb qb--lg" data-act="print">บันทึกเป็น PDF</button>
-      <a class="qb qb--lg" href="${esc(CONTACT.facebookPage)}" target="_blank" rel="noopener">สอบถามทางเพจ NAAI PREM</a>
-      ${paid ? '' : '<p>กดยืนยันจองคิวแล้ว ระบบจะกรอกรายละเอียดให้ เลือกวันเวลาแล้วแนบสลิปมัดจำได้เลย</p>'}`;
+    const page = `<a class="qb qb--lg" href="${esc(CONTACT.facebookPage)}" target="_blank" rel="noopener">${s.src === 'b' && !paid ? 'ยืนยัน / แจ้งแก้ไขทางเพจ' : 'สอบถามทางเพจ NAAI PREM'}</a>`;
+    const pdf = '<button type="button" class="qb qb--lg" data-act="print">บันทึกเป็น PDF</button>';
+    if (s.src === 'b') { // การจองที่มีอยู่แล้ว: แนบสลิปด้วยรหัสจอง (ไม่สร้างการจองซ้ำ)
+      const needSlip = s.status === 'รอคุย';
+      $('#viewActions').innerHTML = `
+        ${needSlip ? `<a class="qb qb--primary qb--lg" href="${esc(slipLink(s))}">แนบสลิปมัดจำ</a>` : ''}
+        ${page}${pdf}
+        <p>${needSlip ? 'ข้อมูลถูกต้องแล้ว โอนมัดจำแล้วกดแนบสลิปได้เลย (กรอกรหัสจองและเบอร์ให้แล้ว)'
+          : s.status === 'รอตรวจสลิป' ? 'ได้รับสลิปของคุณแล้ว เรากำลังตรวจยอดและจะยืนยันคิวให้เร็วที่สุด' : ''}</p>`;
+    } else {
+      $('#viewActions').innerHTML = `
+        ${paid ? '' : `<a class="qb qb--primary qb--lg" href="${esc(bookingLink(s))}">ยืนยันจองคิว และแนบสลิปมัดจำ</a>`}
+        ${pdf}${page}
+        ${paid ? '' : '<p>กดยืนยันจองคิวแล้ว ระบบจะกรอกรายละเอียดให้ เลือกวันเวลาแล้วแนบสลิปมัดจำได้เลย</p>'}`;
+    }
     $('#viewActions').addEventListener('click', (e) => { if (e.target.closest('[data-act="print"]')) printDoc(s); });
   }
 
@@ -248,11 +318,11 @@
   const form = $('#qForm');
   const F = (n) => form.elements[n];
 
-  function blank() {
+  function blank(keepNo) { // keepNo = ไม่ต้องออกเลขใบใหม่ (ใช้เติมค่าที่ขาด)
     const today = ymd(new Date());
     const t = TYPES[0]; const p = t.packages[0];
     return {
-      v: 1, doc: 'quote', no: nextNo(), issued: today, valid: QUOTE.validDays,
+      v: 1, doc: 'quote', no: keepNo ? '' : nextNo(), issued: today, valid: QUOTE.validDays,
       name: '', phone: '', contact: '',
       type: t.id, pkg: p.id, hours: p.minHours || 1, start: '09:00', addons: [], date: '', time: p.ranges ? fmtRanges(p.ranges) : '',
       place: '', province: '', price: pkgPrice(p, p.minHours || 1), travel: 0, items: [], discount: 0,
@@ -261,7 +331,7 @@
     };
   }
   function normalize(s) {
-    const b = blank();
+    const b = blank(true);
     const o = { ...b, ...s };
     o.addons = Array.isArray(o.addons) ? o.addons : [];
     o.items = Array.isArray(o.items) ? o.items.filter(Array.isArray) : [];
@@ -348,12 +418,17 @@
     render();
   }
 
-  function initEdit() {
+  function initEdit(booking) {
     fillTypes();
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) { saved = null; }
-    state = saved?.state ? normalize(saved.state) : blank();
-    perksTouched = Boolean(saved?.perksTouched);
+    if (booking) { // เปิดจากอีเมล/ชีต: ใช้ข้อมูลการจอง แล้วลบ # ออก (รีเฟรชจะไม่ทับสิ่งที่แก้ไว้)
+      state = fromBooking(booking); perksTouched = false; saved = { state };
+      history.replaceState(null, '', location.pathname);
+    } else {
+      state = saved?.state ? normalize(saved.state) : blank();
+      perksTouched = Boolean(saved?.perksTouched);
+    }
     if (!saved) autoFill();
     fillPkgs(); fillHourly(); fillAddons(); fillItems();
     refresh(false);
@@ -411,6 +486,11 @@
     });
   }
 
-  const code = location.hash.match(/^#q=([\w-]+)/)?.[1];
-  if (code) initView(code); else initEdit();
+  (async () => {
+    const code = location.hash.match(/^#q=([\w-]+)/)?.[1];
+    const booking = await readHash('b');
+    const editBooking = await readHash('e');
+    if (code || booking) initView(code, booking);
+    else initEdit(editBooking);
+  })();
 })();

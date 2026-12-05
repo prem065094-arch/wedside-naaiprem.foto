@@ -1168,9 +1168,16 @@
       state.month = parseYmd(prefill.date);
       state.month.setDate(1);
     }
-    ['name', 'phone', 'contact', 'place', 'province'].forEach((k) => {
-      if (prefill?.[k] && form.elements[k] && !form.elements[k].value) form.elements[k].value = String(prefill[k]).slice(0, 200);
-    });
+    if (prefill?.slipCode && slipBox) { // ลิงก์ "แนบสลิปมัดจำ" จากสรุปการจอง: เปิดกล่องแนบสลิป กรอกรหัสจอง+เบอร์ให้
+      slipBox.open = true;
+      slipForm.elements.code.value = String(prefill.slipCode).slice(0, 12);
+      if (prefill.phone) slipForm.elements.phone.value = String(prefill.phone).slice(0, 20);
+      setTimeout(() => slipBox.scrollIntoView({ block: 'start' }), 600);
+    } else {
+      ['name', 'phone', 'contact', 'place', 'province'].forEach((k) => {
+        if (prefill?.[k] && form.elements[k] && !form.elements[k].value) form.elements[k].value = String(prefill[k]).slice(0, 200);
+      });
+    }
     renderCalendar();
     renderTime();
     if (prefill?.hours && currentPkg()?.hourly && !el.hours.disabled) {

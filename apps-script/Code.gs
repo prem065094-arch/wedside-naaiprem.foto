@@ -5,6 +5,7 @@
    • doGet  : ส่งช่วงเวลาที่ไม่ว่างให้ปฏิทินบนเว็บ (ไม่มีข้อมูลส่วนตัวของลูกค้า)
    • doPost : รับคำขอจอง / รับสลิปมัดจำ → บันทึกลงชีต + เก็บสลิปใน Drive + ส่งอีเมลแจ้ง
    • เปลี่ยนสถานะในชีตเป็น "มัดจำแล้ว" → ลง Google Calendar อัตโนมัติ / "ยกเลิก" → ลบออก
+   • ทุกการจองมีลิงก์ "สรุปการจอง" (คอลัมน์สุดท้าย) ส่งให้ลูกค้าตรวจรายละเอียด — แก้แถวในชีตแล้วลิงก์อัปเดตเอง
    ===================================================================== */
 
 const CONFIG = {
@@ -20,14 +21,15 @@ const CONFIG = {
   CALENDAR_STATUSES: ['มัดจำแล้ว', 'ถ่ายแล้ว', 'ส่งงานแล้ว'], // สถานะที่มีนัดใน Google Calendar
   MAX_SLIP_BYTES: 8 * 1024 * 1024,
   TZ: 'Asia/Bangkok',
+  SITE_URL: 'https://wedside-naaipremfoto.vercel.app/', // ใช้สร้างลิงก์สรุปการจอง (quote.html) — เปลี่ยนโดเมนต้องแก้ตรงนี้
 };
 
 const HEADERS = ['รหัสจอง', 'ส่งเมื่อ', 'สถานะ', 'ประเภทงาน', 'แพ็กเกจ', 'วันที่ถ่าย', 'ช่วงเวลา',
   'ชื่อ', 'เบอร์โทร', 'LINE / Facebook', 'สถานที่', 'จังหวัด', 'จำนวนคน', 'รู้จักจาก',
-  'รายละเอียด', 'สลิป', 'แนบสลิปเมื่อ', 'หมายเหตุ (ของเรา)', 'calendar'];
+  'รายละเอียด', 'สลิป', 'แนบสลิปเมื่อ', 'หมายเหตุ (ของเรา)', 'calendar', 'สรุปการจอง'];
 const COL = {}; // ชื่อคอลัมน์ → เลขคอลัมน์ (เริ่มที่ 1)
 ['code', 'created', 'status', 'type', 'pkg', 'date', 'time', 'name', 'phone', 'contact', 'place',
-  'province', 'people', 'source', 'note', 'slip', 'slipAt', 'memo', 'events'].forEach((k, i) => { COL[k] = i + 1; });
+  'province', 'people', 'source', 'note', 'slip', 'slipAt', 'memo', 'events', 'summary'].forEach((k, i) => { COL[k] = i + 1; });
 
 const THAI_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 
@@ -51,6 +53,7 @@ function setup() {
     .whenTextEqualTo(k).setBackground(colors[k]).setRanges([statusRange]).build()));
   sh.hideColumns(COL.events);
   [110, 130, 110, 100, 170, 100, 130, 150, 110, 140, 160, 100, 80, 120, 260, 90, 130, 200].forEach((w, i) => sh.setColumnWidth(i + 1, w));
+  sh.setColumnWidth(COL.summary, 170);
 
   // ชีตปิดรับ (วันหยุด / ติดธุระ)
   let closed = ss.getSheetByName(CONFIG.SHEET_CLOSED) || ss.insertSheet(CONFIG.SHEET_CLOSED);
@@ -76,6 +79,9 @@ function setup() {
 
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('naaiprem.foto')
+    .addItem('ข้อความส่งลูกค้า (แถวที่เลือก)', 'showSummaryMessage')
+    .addItem('สร้างลิงก์สรุปการจองทุกแถว', 'refreshAllSummaries')
+    .addSeparator()
     .addItem('ซิงก์ Google Calendar ทั้งหมด', 'syncAllCalendar')
     .addItem('ติดตั้ง / ซ่อมระบบ', 'setup')
     .addToUi();
@@ -189,7 +195,10 @@ function book_(b) {
     row[COL.slipAt - 1] = slipUrl ? now : '';
     row[COL.memo - 1] = '';
     row[COL.events - 1] = '';
-    writeRow_(sheet_(), sheet_().getLastRow() + 1, row);
+    const rowNo = sheet_().getLastRow() + 1;
+    writeRow_(sheet_(), rowNo, row);
+    const links = summaryLinks_(row);
+    setSummaryCell_(rowNo, links);
     SpreadsheetApp.flush();
     rateHit_(`book_${data.phone}`);
     const result = { ok: true, code: code, status: row[COL.status - 1] };
@@ -208,6 +217,14 @@ function book_(b) {
       `รู้จักจาก: ${data.source}`,
       `รายละเอียด: ${data.note || '-'}`,
       slipUrl ? `สลิป: ${slipUrl}` : 'ยังไม่แนบสลิป',
+      '',
+      '━━━━━━━━━━━━ สรุปการจองส่งลูกค้า ━━━━━━━━━━━━',
+      `ดูสรุป (หน้าที่ลูกค้าเห็น): ${links.view}`,
+      `แก้ก่อนส่ง (เพิ่มค่าเดินทาง/ส่วนลด/มัดจำ): ${links.edit}`,
+      '',
+      'ข้อความพร้อมส่ง — คัดลอกไปวางในแชทลูกค้าได้เลย:',
+      '',
+      customerMessage_(row, links.view),
     ]);
     return result;
   } finally {
@@ -257,6 +274,86 @@ function attachSlip_(b) {
 }
 
 /* ---------------------------------------------------------------------
+   สรุปการจอง (ลิงก์ quote.html ให้ลูกค้าตรวจรายละเอียด)
+   ข้อมูลอยู่หลัง # ของลิงก์ (base64) — ไม่ถูกส่งไปเก็บที่เซิร์ฟเวอร์ไหน หน้าเว็บอ่านแล้วจัดหน้าเอกสารเอง
+   --------------------------------------------------------------------- */
+function summaryLinks_(r) {
+  const data = {
+    v: 1, code: r[COL.code - 1], created: r[COL.created - 1], status: r[COL.status - 1],
+    type: r[COL.type - 1], pkg: r[COL.pkg - 1], date: r[COL.date - 1], time: r[COL.time - 1],
+    name: r[COL.name - 1], phone: r[COL.phone - 1], contact: r[COL.contact - 1],
+    place: r[COL.place - 1], province: r[COL.province - 1], people: r[COL.people - 1],
+    note: String(r[COL.note - 1] || '').slice(0, 600),
+  };
+  const enc = Utilities.base64EncodeWebSafe(JSON.stringify(data), Utilities.Charset.UTF_8).replace(/=+$/, '');
+  return { view: `${CONFIG.SITE_URL}quote.html#b=${enc}`, edit: `${CONFIG.SITE_URL}quote.html#e=${enc}` };
+}
+
+function setSummaryCell_(row, links) {
+  const text = 'ดูสรุป · แก้ก่อนส่ง';
+  const rich = SpreadsheetApp.newRichTextValue().setText(text)
+    .setLinkUrl(0, 6, links.view)
+    .setLinkUrl(9, text.length, links.edit)
+    .build();
+  sheet_().getRange(row, COL.summary).setRichTextValue(rich);
+}
+
+function refreshSummary_(row) {
+  const r = sheet_().getRange(row, 1, 1, HEADERS.length).getDisplayValues()[0];
+  if (!r[COL.code - 1]) return null;
+  const links = summaryLinks_(r);
+  setSummaryCell_(row, links);
+  return { r: r, links: links };
+}
+
+function refreshAllSummaries() {
+  const last = sheet_().getLastRow();
+  for (let row = 2; row <= last; row++) refreshSummary_(row);
+  SpreadsheetApp.getActiveSpreadsheet().toast('สร้างลิงก์สรุปการจองครบทุกแถวแล้ว', 'naaiprem.foto', 8);
+}
+
+function customerMessage_(r, link) {
+  const name = String(r[COL.name - 1] || '').replace(/^คุณ\s*/, '');
+  const paid = CONFIG.CALENDAR_STATUSES.indexOf(r[COL.status - 1]) !== -1;
+  return [
+    `สวัสดีครับคุณ${name} 😊 ขอบคุณที่จองคิวกับ naaiprem.foto`,
+    `สรุปรายละเอียดการจอง (รหัส ${r[COL.code - 1]})`,
+    `งาน: ${r[COL.type - 1]} · ${String(r[COL.pkg - 1] || '').split(' · ')[0]}`,
+    `วันที่: ${thaiDate_(r[COL.date - 1])} เวลา ${r[COL.time - 1]}`,
+    `สถานที่: ${r[COL.place - 1]} จ.${r[COL.province - 1]}`,
+    '',
+    'ดูรายละเอียดทั้งหมดได้ที่ลิงก์นี้ครับ',
+    link,
+    '',
+    paid ? 'คิวของคุณยืนยันเรียบร้อยแล้ว แล้วเจอกันวันงานนะครับ 🙏'
+      : 'รบกวนตรวจสอบวันที่ เวลา และสถานที่ ถ้าถูกต้องตอบกลับว่า "ถูกต้อง" ได้เลย มีส่วนไหนต้องแก้แจ้งได้เลยครับ 🙏',
+  ].join('\n');
+}
+
+// เมนู: เลือกแถวการจองในชีต → แสดงข้อความพร้อมลิงก์ให้คัดลอกไปส่งลูกค้า
+function showSummaryMessage() {
+  const sh = SpreadsheetApp.getActiveSheet();
+  const ui = SpreadsheetApp.getUi();
+  const row = sh.getActiveRange() ? sh.getActiveRange().getRow() : 0;
+  if (sh.getName() !== CONFIG.SHEET_BOOKINGS || row < 2) { ui.alert('เลือกแถวการจองในชีต "การจอง" ก่อน แล้วกดเมนูนี้อีกครั้ง'); return; }
+  const res = refreshSummary_(row);
+  if (!res) { ui.alert('แถวนี้ไม่มีรหัสจอง'); return; }
+  const msg = customerMessage_(res.r, res.links.view);
+  const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const html = HtmlService.createHtmlOutput(`
+    <div style="font-family:sans-serif;font-size:14px">
+      <p style="margin:0 0 8px">ข้อความสำหรับ <b>${esc(res.r[COL.name - 1])}</b> (${esc(res.r[COL.code - 1])})</p>
+      <textarea id="m" style="width:100%;height:260px;font-size:13px;line-height:1.5">${esc(msg)}</textarea>
+      <p style="display:flex;gap:8px;margin:10px 0 0">
+        <button onclick="var t=document.getElementById('m');t.select();document.execCommand('copy');this.textContent='คัดลอกแล้ว ✓'" style="padding:8px 16px">คัดลอกข้อความ</button>
+        <a href="${esc(res.links.view)}" target="_blank" style="padding:8px 12px">เปิดดูสรุป</a>
+        <a href="${esc(res.links.edit)}" target="_blank" style="padding:8px 12px">แก้ก่อนส่ง</a>
+      </p>
+    </div>`).setWidth(520).setHeight(390);
+  ui.showModalDialog(html, 'ข้อความส่งลูกค้า');
+}
+
+/* ---------------------------------------------------------------------
    Google Calendar
    --------------------------------------------------------------------- */
 function onStatusEdit(e) {
@@ -264,8 +361,12 @@ function onStatusEdit(e) {
   if (!range || range.getSheet().getName() !== CONFIG.SHEET_BOOKINGS) return;
   const first = range.getColumn();
   const lastCol = first + range.getNumColumns() - 1;
+  const rows = [];
+  for (let row = Math.max(range.getRow(), 2); row <= range.getLastRow(); row++) rows.push(row);
+  // แก้ข้อมูลงาน/ลูกค้า/สถานะ → สร้างลิงก์สรุปใหม่ให้ตรงกับชีต
+  if (first <= COL.note && lastCol >= COL.status) rows.forEach(refreshSummary_);
   if (COL.status < first || COL.status > lastCol) return;
-  for (let row = Math.max(range.getRow(), 2); row <= range.getLastRow(); row++) syncRow_(row);
+  rows.forEach(syncRow_);
 }
 
 function syncAllCalendar() {
