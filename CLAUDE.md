@@ -33,6 +33,7 @@
 ## โครงสร้างไฟล์
 ```
 index.html        หน้าหลัก: โครงทุก section (ข้อความไทย, meta/OG, Google Fonts)
+quote.html        ใบเสนอราคา / สรุปการจอง / ใบยืนยันการจอง — เปรมใช้เอง (noindex, ไม่มีลิงก์จากเว็บ) ใช้ css/quote.css + js/quote.js
 booking.html      หน้าจองคิว (หัวหน้าภาพแนวตั้ง 4 ช่อง + การ์ดเลือกงานแบบภาพ + ปฏิทิน + การ์ดสรุป/รวมค่าใช้จ่าย) ใช้ css/js ชุดเดียวกัน
 css/style.css     design tokens (:root) → base → components → sections → responsive → reduced-motion
 js/data.js        ★ ข้อมูลที่แก้บ่อย: CONTACT, SETTINGS, STATS, GALLERY, COVER, STRIP, BOOKING, REVIEWS
@@ -75,6 +76,10 @@ apps-script/Code.gs   หลังบ้านระบบจอง (วาง�
   - การเช็กเวลาชน (รวมเวลาเผื่อเดินทาง `BUFFER_MINUTES`) มีทั้งในเว็บ (`clash` ใน main.js) และหลังบ้าน (`conflicts_` ใน Code.gs) — **ต้องแก้ให้ตรงกันเสมอ**
   - สถานะที่ทำให้ไม่ว่าง: `รอตรวจสลิป`, `มัดจำแล้ว` / `มัดจำแล้ว` ขึ้นไปลง Google Calendar อัตโนมัติ
   - แก้ Code.gs แล้วต้อง Deploy → Manage deployments → New version (URL เดิม)
+- **QUOTE** — ค่าเริ่มต้นของใบเสนอราคา (`quote.html`): `depositPercent`, `validDays`, `perks` (สิ่งที่ได้รับต่อประเภทงาน ให้ตรงกับการ์ดบริการ), `extraPerks` (`'type.pkg'` / `'type.pkg+addon'`), `terms`
+  - ราคาแพ็กเกจ/ตัวเลือกเพิ่ม/บัญชีมัดจำ ดึงจาก `BOOKING` — คำนวณราคาใน quote.js ต้องตรงกับ `estimate()` ใน main.js
+  - ลิงก์ลูกค้า `quote.html#q=<ข้อมูลบีบอัด>` (ข้อมูลอยู่หลัง # ไม่ถูกส่งไปเซิร์ฟเวอร์) → ปุ่ม "ยืนยันจองคิว" ไป `booking.html#pf=<base64 JSON>` ซึ่ง main.js กรอกประเภทงาน/แพ็กเกจ/ตัวเลือก/วัน/ชั่วโมง/ชื่อ/เบอร์/สถานที่ให้
+  - พิมพ์/PDF: `@media print` ใน quote.css บีบให้จบ A4 หน้าเดียว — เพิ่มเนื้อหาในเอกสารต้องเช็กว่ายังไม่ล้นหน้า 2
 - **REVIEWS** — ต้องมีรีวิวครบทั้ง 4 ประเภทงาน
 - ข้อความ section อื่นๆ (แนะนำตัว, บริการ, FAQ, ขั้นตอน, ระยะเวลาส่งงาน) อยู่ใน `index.html` โดยตรง และมีคอมเมนต์ `<!-- แก้: ... -->` กำกับไว้
 - ส่วนแนะนำตัว (`#about`): "สวัสดีครับ ผมเปรม ช่างภาพเฟรนลี่…" + ภาพ 3 ใบแบบโพลารอยด์ — ถ้าได้รูปตัวเปรมเอง ให้ใส่แทนภาพตรงกลาง (`intro__photo--2`)

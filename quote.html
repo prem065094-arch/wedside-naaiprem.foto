@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ใบเสนอราคา — naaiprem.foto</title>
+  <!-- หน้าสำหรับเปรมใช้สร้างใบเสนอราคา / สรุปการจอง ไม่มีลิงก์จากหน้าเว็บ และไม่ให้ Google เก็บ
+       ลูกค้าเปิดลิงก์ quote.html#q=... จะเห็นเฉพาะเอกสาร (ข้อมูลอยู่หลัง # ไม่ถูกส่งไปที่เซิร์ฟเวอร์) -->
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta property="og:title" content="ใบเสนอราคา — naaiprem.foto">
+  <meta property="og:description" content="รายละเอียดงานและค่าบริการถ่ายภาพจาก naaiprem.foto">
+  <meta property="og:image" content="https://wedside-naaipremfoto.vercel.app/images/og/og-share.jpg">
+  <meta property="og:locale" content="th_TH">
+  <link rel="icon" href="images/logo/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="images/logo/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Sans+Thai:wght@400;500&family=Prompt:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/quote.css">
+  <script src="js/data.js" defer></script>
+  <script src="js/quote.js" defer></script>
+</head>
+<body class="q">
+
+  <!-- แถบบน: ปุ่มของเปรม (โหมดแก้ไข) / ปุ่มของลูกค้า (โหมดดู) -->
+  <header class="q-bar">
+    <a class="q-logo" href="index.html" aria-label="naaiprem.foto หน้าแรก">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20"/><path d="M17.50 20.25L37.13 8.92M24.00 16.50L43.63 27.83M30.50 20.25L30.50 42.92M30.50 27.75L10.87 39.08M24.00 31.50L4.37 20.17M17.50 27.75L17.50 5.08"/></svg>
+      <span>naaiprem<em>.foto</em></span>
+    </a>
+    <p class="q-bar__title only-edit">สร้างใบเสนอราคา</p>
+    <div class="q-bar__actions only-edit">
+      <button type="button" class="qb qb--primary" data-act="copy-link">คัดลอกลิงก์ส่งลูกค้า</button>
+      <button type="button" class="qb" data-act="copy-text">คัดลอกข้อความ</button>
+      <button type="button" class="qb" data-act="print">บันทึก PDF</button>
+      <button type="button" class="qb" data-act="open-view">ดูแบบลูกค้า</button>
+      <button type="button" class="qb qb--ghost" data-act="new">ใบใหม่</button>
+    </div>
+  </header>
+
+  <main class="q-main">
+    <!-- ============ ฟอร์ม (เปรมกรอก) ============ -->
+    <form class="q-form only-edit" id="qForm" autocomplete="off" novalidate>
+      <fieldset>
+        <legend><span>1</span>เอกสาร</legend>
+        <label class="f"><span>ประเภทเอกสาร</span>
+          <select name="doc">
+            <option value="quote">ใบเสนอราคา</option>
+            <option value="summary">สรุปการจอง</option>
+            <option value="confirm">ใบยืนยันการจอง (รับมัดจำแล้ว)</option>
+          </select>
+        </label>
+        <div class="f-row">
+          <label class="f"><span>เลขที่</span><input name="no" maxlength="30"></label>
+          <label class="f"><span>วันที่ออก</span><input name="issued" type="date"></label>
+        </div>
+        <label class="f" data-show="quote"><span>ยืนราคา (วัน)</span><input name="valid" type="number" min="1" max="90" inputmode="numeric"></label>
+      </fieldset>
+
+      <fieldset>
+        <legend><span>2</span>ลูกค้า</legend>
+        <label class="f"><span>ชื่อลูกค้า</span><input name="name" maxlength="80" placeholder="เช่น คุณมิ้น และ คุณเจมส์"></label>
+        <div class="f-row">
+          <label class="f"><span>เบอร์โทร</span><input name="phone" type="tel" maxlength="20" inputmode="tel"></label>
+          <label class="f"><span>Facebook / LINE</span><input name="contact" maxlength="80"></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><span>3</span>รายละเอียดงาน</legend>
+        <div class="f-row">
+          <label class="f"><span>ประเภทงาน</span><select name="type" id="qType"></select></label>
+          <label class="f"><span>แพ็กเกจ</span><select name="pkg" id="qPkg"></select></label>
+        </div>
+        <div class="f-row" id="qHourly" hidden>
+          <label class="f"><span>จำนวนชั่วโมง</span><select name="hours" id="qHours"></select></label>
+          <label class="f"><span>เวลาเริ่ม</span><select name="start" id="qStart"></select></label>
+        </div>
+        <div class="f-checks" id="qAddons"></div>
+        <div class="f-row">
+          <label class="f"><span>วันที่ถ่าย</span><input name="date" type="date"></label>
+          <label class="f"><span>เวลา</span><input name="time" maxlength="60" placeholder="เช่น 06:00–12:00 น."></label>
+        </div>
+        <div class="f-row">
+          <label class="f"><span>สถานที่</span><input name="place" maxlength="120" placeholder="เช่น บ้านเจ้าสาว / หอประชุม"></label>
+          <label class="f"><span>จังหวัด</span><input name="province" maxlength="60" placeholder="นครราชสีมา"></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><span>4</span>ค่าใช้จ่าย</legend>
+        <div class="f-row">
+          <label class="f"><span>ราคาแพ็กเกจ (บาท)</span><input name="price" type="number" min="0" step="1" inputmode="numeric"></label>
+          <label class="f"><span>ค่าเดินทาง (บาท)</span><input name="travel" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+        </div>
+        <div class="f-items" id="qItems"></div>
+        <button type="button" class="qb qb--sm" data-act="add-item">+ เพิ่มรายการ</button>
+        <div class="f-row">
+          <label class="f"><span>ส่วนลด (บาท)</span><input name="discount" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+          <label class="f"><span>มัดจำ (บาท)</span><input name="deposit" type="number" min="0" step="1" inputmode="numeric"></label>
+        </div>
+        <div class="f-quick" aria-label="ตั้งยอดมัดจำ">
+          <span>มัดจำ</span>
+          <button type="button" class="chip" data-dep="30">30%</button>
+          <button type="button" class="chip" data-dep="50">50%</button>
+          <button type="button" class="chip" data-dep="100">เต็มจำนวน</button>
+          <button type="button" class="chip" data-dep="0">ไม่มี</button>
+        </div>
+        <label class="f-check"><input type="checkbox" name="paid"><span>รับมัดจำแล้ว</span></label>
+        <label class="f" data-show-paid><span>วันที่รับมัดจำ</span><input name="paidDate" type="date"></label>
+        <label class="f-check"><input type="checkbox" name="pay" checked><span>แสดงช่องทางโอนมัดจำ (QR พร้อมเพย์ + บัญชี)</span></label>
+      </fieldset>
+
+      <fieldset>
+        <legend><span>5</span>ข้อความในเอกสาร</legend>
+        <label class="f"><span>สิ่งที่ได้รับ (บรรทัดละข้อ) <button type="button" class="f-reset" data-act="reset-perks">ใช้ค่าเริ่มต้น</button></span>
+          <textarea name="perks" rows="4"></textarea></label>
+        <label class="f"><span>เงื่อนไข / หมายเหตุ (บรรทัดละข้อ) <button type="button" class="f-reset" data-act="reset-terms">ใช้ค่าเริ่มต้น</button></span>
+          <textarea name="terms" rows="4"></textarea></label>
+      </fieldset>
+      <p class="q-form__hint">ฟอร์มนี้บันทึกไว้ในเครื่องนี้อัตโนมัติ ปิดแล้วเปิดใหม่ก็ยังอยู่ · ลิงก์ที่ส่งให้ลูกค้าเป็นสำเนา แก้ใบนี้ภายหลังต้องส่งลิงก์ใหม่</p>
+    </form>
+
+    <!-- ============ เอกสาร (ลูกค้าเห็น / พิมพ์เป็น PDF) ============ -->
+    <section class="q-preview" aria-label="ตัวอย่างเอกสาร">
+      <article class="doc" id="doc"></article>
+      <div class="q-view-actions only-view" id="viewActions"></div>
+    </section>
+  </main>
+
+  <div class="q-toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

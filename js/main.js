@@ -1135,16 +1135,52 @@
       renderCalendar();
       renderTime();
     }
-    const preset = new URLSearchParams(location.search).get('type');
+    // ลิงก์จากใบเสนอราคา (quote.html) → booking.html#pf=<ข้อมูล> เลือกงาน/แพ็กเกจ/วัน และกรอกชื่อให้ลูกค้า
+    // ใช้ # แทน ? เพื่อไม่ให้ชื่อ-เบอร์ลูกค้าถูกส่งไปที่เซิร์ฟเวอร์
+    const prefill = (() => {
+      const m = location.hash.match(/^#pf=([\w-]+)/);
+      if (!m) return null;
+      try {
+        const b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+        return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))));
+      } catch (err) { return null; }
+    })();
+    const preset = prefill?.type || new URLSearchParams(location.search).get('type');
     const presetInput = preset && el.types.querySelector(`input[value="${CSS.escape(preset)}"]`);
     if (presetInput) {
       presetInput.checked = true;
       state.type = preset;
       renderPkgs();
       updateNoteField();
+      const pkgInput = prefill?.pkg && $(`input[name="pkg"][value="${CSS.escape(prefill.pkg)}"]`, el.pkgs);
+      if (pkgInput) {
+        pkgInput.checked = true;
+        state.pkg = prefill.pkg;
+        syncAddons();
+        (prefill.addons || []).forEach((id) => {
+          const box = $(`input[name="addon"][value="${CSS.escape(id)}"]`, el.pkgs);
+          if (box && !box.closest('.addon').hidden) { box.checked = true; state.addons.add(id); }
+        });
+      }
     }
+    if (prefill && /^\d{4}-\d{2}-\d{2}$/.test(prefill.date || '') && prefill.date >= avail.minDate) {
+      state.date = prefill.date;
+      state.month = parseYmd(prefill.date);
+      state.month.setDate(1);
+    }
+    ['name', 'phone', 'contact', 'place', 'province'].forEach((k) => {
+      if (prefill?.[k] && form.elements[k] && !form.elements[k].value) form.elements[k].value = String(prefill[k]).slice(0, 200);
+    });
     renderCalendar();
     renderTime();
+    if (prefill?.hours && currentPkg()?.hourly && !el.hours.disabled) {
+      el.hours.value = String(prefill.hours);
+      fillStarts(prefill.start);
+      updatePick();
+    } else if (prefill?.start && currentPkg()?.hourly) {
+      fillStarts(prefill.start);
+      updatePick();
+    }
     new IntersectionObserver(([entry], io) => {
       if (!entry.isIntersecting) return;
       io.disconnect();
