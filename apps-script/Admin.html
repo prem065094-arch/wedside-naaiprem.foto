@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<base target="_top">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,400&family=IBM+Plex+Sans+Thai:wght@400;500&family=Prompt:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- แดชบอร์ด naaiprem — ไฟล์นี้วางใน Apps Script (ไฟล์ HTML ชื่อ "Admin") คู่กับ Code.gs -->
+<style>
+:root{--bg:#0a0a0a;--bg2:#141414;--sf:#1b1b1b;--sf2:#232323;--line:rgba(255,255,255,.1);--line2:rgba(255,255,255,.22);--tx:#f2f2f2;--mu:#a3a3a3;--dim:#6b6b6b;
+--ok:#5ac58a;--warn:#f2c14e;--bad:#ef6b6b;--blue:#6aa8ff;--ease:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--tx);font:15px/1.6 'IBM Plex Sans Thai',sans-serif;padding-bottom:90px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+a{color:inherit}
+h2{font:500 1.15rem/1.3 Prompt,sans-serif;margin-bottom:12px}
+h3{font:500 .98rem/1.4 Prompt,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+/* หัว + แท็บ */
+.top{position:sticky;top:0;z-index:20;background:rgba(10,10,10,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top__bar{display:flex;align-items:center;gap:12px;padding:12px 0}
+.logo{display:flex;align-items:center;gap:9px;font:italic 1.35rem 'Cormorant Garamond',serif;text-decoration:none}
+.logo svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+.logo em{color:var(--mu)} .logo small{font:500 .78rem Prompt;font-style:normal;color:var(--mu);margin-left:4px}
+.top__bar .sp{flex:1}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:0 0 10px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;padding:7px 14px;border-radius:999px;border:1px solid var(--line2);font:500 .88rem Prompt;color:var(--mu);white-space:nowrap}
+.tab.is-on{background:#fff;color:#0a0a0a;border-color:#fff}
+.tab b{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;margin-left:6px;border-radius:99px;background:var(--bad);color:#fff;font-size:.72rem}
+main{padding-top:18px}
+section.pane{display:none} section.pane.is-on{display:block}
+/* การ์ด / ปุ่ม */
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line2);font:500 .86rem Prompt;white-space:nowrap;text-decoration:none;transition:border-color .2s}
+.btn:hover{border-color:#fff}
+.btn--w{background:#fff;color:#0a0a0a;border-color:#fff}
+.btn--ok{background:var(--ok);color:#06210f;border-color:var(--ok)}
+.btn--sm{min-height:32px;padding:0 11px;font-size:.8rem}
+.btn--bad{color:var(--bad);border-color:rgba(239,107,107,.45)}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.muted{color:var(--mu)} .dim{color:var(--dim);font-size:.84rem}
+.grid{display:grid;gap:12px}
+@media(min-width:760px){.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}}
+/* ตัวเลขภาพรวม */
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
+@media(min-width:760px){.kpis{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1000px){.kpis{grid-template-columns:repeat(6,1fr)}}
+.kpi{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:14px}
+.kpi b{display:block;font:600 1.6rem/1.2 Prompt;font-variant-numeric:tabular-nums}
+.kpi span{font-size:.8rem;color:var(--mu)}
+.kpi.is-alert{border-color:rgba(242,193,78,.6)} .kpi.is-alert b{color:var(--warn)}
+/* รายการงาน */
+.item{display:grid;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item__top{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.item__date{font:500 .95rem Prompt}
+.pill{display:inline-block;padding:1px 9px;border-radius:99px;font:500 .74rem Prompt;background:var(--sf2);color:var(--mu)}
+.s-รอคุย{background:#4a3f10;color:#ffe08a}.s-รอตรวจสลิป{background:#4d3112;color:#ffc27a}.s-มัดจำแล้ว{background:#123d24;color:#8ee6b0}
+.s-ถ่ายแล้ว{background:#13304d;color:#9cc8ff}.s-ส่งงานแล้ว{background:#2a2a2a;color:#cfcfcf}.s-ยกเลิก{background:#4a1717;color:#ffb0b0}
+.empty{padding:18px 0;text-align:center;color:var(--dim)}
+/* กราฟแท่ง */
+.bars{display:grid;gap:7px}
+.bar{display:grid;grid-template-columns:92px 1fr 44px;gap:10px;align-items:center;font-size:.84rem}
+.bar i{display:block;height:12px;border-radius:6px;background:#fff;min-width:2px;transition:width .6s var(--ease)}
+.bar span:last-child{text-align:right;color:var(--mu);font-variant-numeric:tabular-nums}
+.cols{display:flex;align-items:flex-end;gap:6px;height:150px;padding-top:10px}
+.cols div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.72rem;color:var(--mu)}
+.cols i{display:block;width:100%;max-width:38px;border-radius:6px 6px 2px 2px;background:#fff;min-height:2px}
+.cols div.is-now i{background:var(--warn)}
+/* ฟอร์ม */
+.f{display:grid;gap:5px;margin-bottom:10px;font-size:.84rem;color:var(--mu)}
+.f input,.f select,.f textarea,.inp{width:100%;min-height:40px;padding:8px 11px;border-radius:10px;background:var(--sf);border:1px solid var(--line2);color:var(--tx)}
+.f textarea{min-height:80px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#fff}
+input[type=date],input[type=time]{color-scheme:dark}
+.chk{display:flex;gap:8px;align-items:center;font-size:.9rem;cursor:pointer;padding:4px 0}
+.chk input{width:18px;height:18px;accent-color:#fff}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px}
+.chip{flex:0 0 auto;padding:5px 12px;border-radius:999px;border:1px solid var(--line2);font-size:.82rem;color:var(--mu)}
+.chip.is-on{background:#fff;color:#0a0a0a;border-color:#fff}
+/* การจอง */
+.bk{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.bk__head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.bk__head .sp{flex:1}
+.bk__head select{min-height:34px;padding:4px 10px;border-radius:999px;background:var(--sf);border:1px solid var(--line2);font:500 .84rem Prompt}
+.bk dl{display:grid;grid-template-columns:96px 1fr;gap:3px 10px;font-size:.9rem;margin:8px 0}
+.bk dt{color:var(--mu)} .bk dd{overflow-wrap:anywhere}
+.bk details{margin-top:6px} .bk summary{cursor:pointer;color:var(--mu);font-size:.85rem}
+/* รูปภาพ */
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.th{position:relative;aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:var(--sf);border:2px solid transparent;cursor:pointer}
+.th img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .2s}
+.th.is-hidden img{opacity:.22}
+.th.is-hidden::after{content:'ซ่อนอยู่';position:absolute;inset:auto 6px 6px;padding:2px 6px;border-radius:6px;background:var(--bad);color:#fff;font:500 .72rem Prompt;text-align:center}
+.th.is-new{border-color:var(--ok)}
+.up{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.up img{width:64px;height:80px;object-fit:cover;border-radius:8px;background:var(--sf)}
+.up .row{gap:4px}
+.prog{height:8px;border-radius:6px;background:var(--sf2);overflow:hidden;margin:10px 0}
+.prog i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+.save{position:fixed;left:50%;bottom:16px;z-index:30;transform:translateX(-50%);display:flex;gap:10px;align-items:center;padding:10px 12px 10px 18px;border-radius:999px;background:#fff;color:#0a0a0a;box-shadow:0 14px 40px rgba(0,0,0,.55);font:500 .88rem Prompt;max-width:calc(100vw - 24px)}
+.save .btn{background:#0a0a0a;color:#fff;border-color:#0a0a0a}
+.toast{position:fixed;left:50%;top:14px;z-index:50;transform:translate(-50%,-30px);opacity:0;pointer-events:none;padding:10px 18px;border-radius:999px;background:#fff;color:#0a0a0a;font:500 .9rem Prompt;box-shadow:0 14px 40px rgba(0,0,0,.5);transition:.3s var(--ease);max-width:calc(100vw - 24px)}
+.toast.is-on{opacity:1;transform:translate(-50%,0)} .toast.is-err{background:var(--bad);color:#fff}
+.loading{padding:60px 0;text-align:center;color:var(--mu)}
+.steps{padding-left:20px;display:grid;gap:4px;font-size:.9rem} .steps li{list-style:decimal}
+.state{display:inline-flex;align-items:center;gap:6px;font:500 .9rem Prompt}
+.state i{width:9px;height:9px;border-radius:50%;background:var(--dim)}
+.state.ok i{background:var(--ok)} .state.wait i{background:var(--warn)} .state.bad i{background:var(--bad)}
+.rv{padding:12px 0;border-bottom:1px solid var(--line)} .rv:last-child{border-bottom:0}
+code{background:var(--sf2);padding:1px 6px;border-radius:6px;font-size:.85em}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="top__bar">
+      <a class="logo" href="https://wedside-naaipremfoto.vercel.app/" target="_blank" rel="noopener">
+        <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"/><path d="M17.50 20.25L37.13 8.92M24.00 16.50L43.63 27.83M30.50 20.25L30.50 42.92M30.50 27.75L10.87 39.08M24.00 31.50L4.37 20.17M17.50 27.75L17.50 5.08"/></svg>
+        <span>naaiprem<em>.foto</em><small>แดชบอร์ด</small></span>
+      </a>
+      <span class="sp"></span>
+      <button class="btn btn--sm" id="reload">รีเฟรช</button>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button class="tab is-on" data-tab="home">ภาพรวม</button>
+      <button class="tab" data-tab="bookings">การจอง</button>
+      <button class="tab" data-tab="closed">ปิดรับ</button>
+      <button class="tab" data-tab="photos">รูปภาพบนเว็บ</button>
+      <button class="tab" data-tab="reviews">รีวิว · ประกาศ</button>
+      <button class="tab" data-tab="settings">ตั้งค่า</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="loading" id="boot">กำลังโหลดข้อมูล…</div>
+
+  <!-- ===== ภาพรวม ===== -->
+  <section class="pane is-on" id="p-home">
+    <div class="kpis" id="kpis"></div>
+    <div class="grid g2">
+      <div class="card"><h2>ต้องจัดการ</h2><div id="todo"></div></div>
+      <div class="card"><h2>งาน 14 วันข้างหน้า</h2><div id="soon"></div></div>
+    </div>
+    <div class="grid g3">
+      <div class="card"><h2>จำนวนงานตามเดือนที่ถ่าย</h2><div class="cols" id="chartMonths"></div></div>
+      <div class="card"><h2>ประเภทงาน</h2><div class="bars" id="chartTypes"></div></div>
+      <div class="card"><h2>ลูกค้ารู้จักเราจาก</h2><div class="bars" id="chartSources"></div></div>
+    </div>
+  </section>
+
+  <!-- ===== การจอง ===== -->
+  <section class="pane" id="p-bookings">
+    <input class="inp" id="q" placeholder="ค้นหา ชื่อ เบอร์ รหัสจอง สถานที่…" style="margin-bottom:10px">
+    <div class="chips" id="statusChips"></div>
+    <div id="bkList"></div>
+  </section>
+
+  <!-- ===== ปิดรับ ===== -->
+  <section class="pane" id="p-closed">
+    <div class="card">
+      <h2>ปิดรับวันที่ไม่ว่าง</h2>
+      <p class="dim" style="margin-bottom:10px">วันที่ปิดไว้จะขึ้น "ไม่ว่าง" ในปฏิทินหน้าจองคิวทันที</p>
+      <div class="grid g2">
+        <label class="f">วันที่<input type="date" id="cDate"></label>
+        <label class="f">หมายเหตุ (ไม่บังคับ)<input id="cNote" maxlength="200" placeholder="เช่น ไปต่างจังหวัด"></label>
+      </div>
+      <label class="chk"><input type="checkbox" id="cAll" checked> ปิดทั้งวัน</label>
+      <div class="grid g2" id="cTimes" hidden>
+        <label class="f">ตั้งแต่<input type="time" id="cStart"></label>
+        <label class="f">ถึง<input type="time" id="cEnd"></label>
+      </div>
+      <button class="btn btn--w" id="cAdd">+ ปิดรับวันนี้</button>
+    </div>
+    <div class="card"><h2>วันที่ปิดไว้</h2><div id="cList"></div></div>
+  </section>
+
+  <!-- ===== รูปภาพ ===== -->
+  <section class="pane" id="p-photos">
+    <div class="card" id="ghNeed" hidden>
+      <h2>ต้องเชื่อม GitHub ก่อน</h2>
+      <p class="muted">การอัปโหลดรูปขึ้นเว็บต้องใส่ GitHub token ครั้งเดียวที่แท็บ "ตั้งค่า"</p>
+      <button class="btn btn--w" data-go="settings" style="margin-top:10px">ไปที่ตั้งค่า</button>
+    </div>
+    <div id="photoBody" hidden>
+      <div class="card">
+        <h2>อัปโหลดรูปใหม่ขึ้นเว็บ</h2>
+        <div class="grid g2">
+          <label class="f">หมวด<select id="uCat"></select></label>
+          <label class="f">คำอธิบายภาพ (ไม่บังคับ)<input id="uDesc" maxlength="120" placeholder="เช่น บ่าวสาวพิธีเช้า สวนสีเขียว"></label>
+        </div>
+        <label class="f">เลือกรูป (เลือกได้หลายรูป · ระบบย่อขนาดให้เอง)<input type="file" id="uFiles" accept="image/*" multiple></label>
+        <div class="row" style="margin-bottom:6px">
+          <label class="chk"><input type="checkbox" id="uCover" checked> ใส่ในหน้าปก</label>
+          <label class="chk"><input type="checkbox" id="uStrip"> ใส่ในแถบภาพวิ่ง</label>
+        </div>
+        <div class="thumbs" id="uPreview"></div>
+        <div class="prog" id="uProg" hidden><i></i></div>
+        <p class="dim" id="uMsg"></p>
+        <button class="btn btn--w" id="uGo" disabled style="margin-top:8px">อัปโหลดขึ้นเว็บ</button>
+        <p class="dim" style="margin-top:8px">รูปใหม่จะขึ้นเป็นรูปแรกของหมวด และเว็บจะอัปเดตภายในประมาณ 1 นาที</p>
+      </div>
+      <div class="card">
+        <h2>รูปที่อัปจากแดชบอร์ด</h2>
+        <p class="dim" style="margin-bottom:6px">เรียงตามลำดับที่แสดงในหมวด (บนสุด = รูปแรก)</p>
+        <div id="mine"></div>
+      </div>
+      <div class="card">
+        <h2>รูปทั้งหมดบนเว็บ</h2>
+        <p class="dim" style="margin-bottom:10px">แตะรูปเพื่อซ่อน / แสดง (เช่น ลูกค้าขอไม่ให้ลงรูป) แล้วกด "บันทึกขึ้นเว็บ"</p>
+        <div class="chips" id="gCats"></div>
+        <div class="thumbs" id="gAll"></div>
+      </div>
+    </div>
+    <div class="loading" id="photoLoading" hidden>กำลังโหลดรูปจากเว็บ…</div>
+  </section>
+
+  <!-- ===== รีวิว · ประกาศ ===== -->
+  <section class="pane" id="p-reviews">
+    <div class="loading" id="rvLoading" hidden>กำลังโหลด…</div>
+    <div id="rvBody" hidden>
+      <div class="card">
+        <h2>ประกาศบนหน้าปกเว็บ</h2>
+        <p class="dim" style="margin-bottom:8px">ข้อความสั้นๆ เหนือสโลแกนหน้าปก เช่น "เปิดคิวรับปริญญา มทส. 2570 แล้ว" หรือ "คิวเดือนมกราคมเต็มแล้ว" (เว้นว่าง = ไม่แสดง)</p>
+        <input class="inp" id="notice" maxlength="160">
+      </div>
+      <div class="card">
+        <h2>รีวิวจากลูกค้าจริง</h2>
+        <p class="muted" id="rvState" style="margin-bottom:10px"></p>
+        <label class="chk" id="rvHideWrap"><input type="checkbox" id="rvHide"> ซ่อนรีวิวตัวอย่าง (ส่วนรีวิวจะไม่แสดงจนกว่าจะมีรีวิวจริง)</label>
+        <div id="rvList"></div>
+        <div class="card" style="background:var(--sf);margin-top:12px">
+          <h3 style="margin-bottom:10px">เพิ่มรีวิว</h3>
+          <div class="grid g2">
+            <label class="f">ชื่อลูกค้า<input id="rvName" maxlength="60" placeholder="เช่น คุณมิ้น & คุณเจมส์"></label>
+            <label class="f">ประเภทงาน<select id="rvCat"></select></label>
+          </div>
+          <label class="f">รายละเอียดงาน (ไม่บังคับ)<input id="rvDetail" maxlength="80" placeholder="เช่น พิธีเช้า · นครราชสีมา"></label>
+          <label class="f">ข้อความรีวิว (คัดลอกจากรีวิวในเพจ / แชทได้เลย)<textarea id="rvText" maxlength="600"></textarea></label>
+          <button class="btn btn--w" id="rvAdd">+ เพิ่มรีวิว</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== ตั้งค่า ===== -->
+  <section class="pane" id="p-settings">
+    <div class="card">
+      <h2>สถานะเว็บไซต์</h2>
+      <div id="deploy" class="muted">กดตรวจสอบเพื่อดูการอัปเดตล่าสุด</div>
+      <div class="row" style="margin-top:10px"><button class="btn btn--sm" id="dCheck">ตรวจสอบ</button>
+        <a class="btn btn--sm" href="https://wedside-naaipremfoto.vercel.app/" target="_blank" rel="noopener">เปิดเว็บ</a></div>
+    </div>
+    <div class="card">
+      <h2>เชื่อม GitHub (สำหรับอัปโหลดรูป / แก้รีวิว / ประกาศ)</h2>
+      <p id="ghState" class="muted" style="margin-bottom:10px"></p>
+      <ol class="steps" style="margin-bottom:12px">
+        <li>เปิด <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → Fine-grained token ใหม่</a> (ล็อกอินบัญชี GitHub ที่เก็บเว็บ)</li>
+        <li>Token name: <code>naaiprem-dashboard</code> · Expiration: 1 ปี</li>
+        <li>Repository access: <b>Only select repositories</b> → เลือก <code>wedside-naaiprem.foto</code></li>
+        <li>Permissions → Repository → <b>Contents: Read and write</b> · <b>Commit statuses: Read</b> · <b>Deployments: Read</b> (สองอันหลังใช้ดูว่าเว็บอัปเดตเสร็จหรือยัง) → Generate token</li>
+        <li>คัดลอก token (ขึ้นต้นด้วย github_pat_) มาวางด้านล่าง แล้วกดบันทึก</li>
+      </ol>
+      <div class="row"><input class="inp" id="ghToken" type="password" placeholder="github_pat_…" style="flex:1;min-width:220px"><button class="btn btn--w" id="ghSave">บันทึก</button></div>
+      <p class="dim" style="margin-top:8px">token เก็บไว้ในระบบหลังบ้าน (Script Properties) ของคุณเท่านั้น ไม่แสดงบนเว็บ</p>
+    </div>
+    <div class="card">
+      <h2>ลิงก์ที่ใช้บ่อย</h2>
+      <div class="row" id="links"></div>
+    </div>
+  </section>
+</main>
+
+<div class="save" id="saveBar" hidden><span id="saveTxt">มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก</span><button class="btn btn--sm" id="saveGo">บันทึกขึ้นเว็บ</button></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const baht = (n) => Number(n || 0).toLocaleString('en-US');
+  const run = (fn, ...args) => new Promise((ok, fail) => google.script.run.withSuccessHandler(ok).withFailureHandler((e) => fail(e && e.message ? e : new Error(String(e))))[fn](...args));
+  const CAT = { wedding: 'งานแต่ง', graduation: 'รับปริญญา', portfolio: 'พอร์ตนักเรียน', ordination: 'งานบวช' };
+  const PAID = ['มัดจำแล้ว', 'ถ่ายแล้ว', 'ส่งงานแล้ว'];
+  const DELIVER_DAYS = { 'พอร์ตนักเรียน': 7 }; // อื่นๆ 14 วัน (ตามการ์ดบริการ)
+
+  const toast = (msg, err) => { const t = $('#toast'); t.textContent = msg; t.classList.toggle('is-err', !!err); t.classList.add('is-on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('is-on'), err ? 5000 : 2600); };
+  const fail = (e) => toast(e.message || String(e), true);
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {
+      const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok;
+    }
+  }
+
+  /* ---------- วันที่ ---------- */
+  const pd = (s) => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
+  const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const addD = (s, n) => { const d = pd(s); d.setDate(d.getDate() + n); return ymd(d); };
+  const th = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '') ? pd(s).toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short', year: '2-digit' }) : (s || '—');
+  const daysBetween = (a, b) => Math.round((pd(b) - pd(a)) / 864e5);
+
+  let D = null;      // ข้อมูลจากชีต
+  let S = null;      // ข้อมูลเว็บ (รูป/รีวิว/ประกาศ)
+  let admin = null;  // ADMIN ที่กำลังแก้
+  let dirty = false; const delPending = [];
+  const localThumb = {};
+
+  /* ---------- แท็บ ---------- */
+  function go(tab) {
+    $$('.tab').forEach((b) => b.classList.toggle('is-on', b.dataset.tab === tab));
+    $$('.pane').forEach((p) => p.classList.toggle('is-on', p.id === 'p-' + tab));
+    if ((tab === 'photos' || tab === 'reviews') && !S && D) loadSite();
+    window.scrollTo(0, 0);
+  }
+  $('#tabs').addEventListener('click', (e) => { const b = e.target.closest('.tab'); if (b) go(b.dataset.tab); });
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+
+  /* =========================================================
+     โหลด + ภาพรวม
+     ========================================================= */
+  async function load() {
+    try {
+      D = await run('adminLoad');
+      $('#boot').hidden = true;
+      renderHome(); renderBookings(); renderClosed(); renderSettings();
+    } catch (e) { $('#boot').textContent = e.message; }
+  }
+  $('#reload').addEventListener('click', () => { if (dirty && !confirm('มีการแก้รูป/รีวิวที่ยังไม่ได้บันทึก ต้องการรีเฟรชหรือไม่?')) return; S = null; admin = null; setDirty(false); load(); });
+
+  const active = () => D.bookings.filter((b) => b.status !== 'ยกเลิก');
+
+  function renderHome() {
+    const t = D.today; const month = t.slice(0, 7);
+    const act = active();
+    const upcoming = act.filter((b) => b.date >= t).sort((a, b) => a.date.localeCompare(b.date));
+    const slips = D.bookings.filter((b) => b.status === 'รอตรวจสลิป');
+    const talk = upcoming.filter((b) => b.status === 'รอคุย');
+    const paidMonth = act.filter((b) => PAID.includes(b.status) && b.date.startsWith(month));
+    const paidAhead = act.filter((b) => PAID.includes(b.status) && b.date >= t);
+    const new7 = D.bookings.filter((b) => b.created && b.created.slice(0, 10) >= addD(t, -7));
+    const sum = (list) => list.reduce((a, b) => a + (b.total || 0), 0);
+    $$('.tab')[1].innerHTML = 'การจอง' + (slips.length ? `<b>${slips.length}</b>` : '');
+    $('#kpis').innerHTML = [
+      [slips.length, 'รอตรวจสลิป', slips.length > 0],
+      [talk.length, 'รอคุย (ยังไม่มัดจำ)', false],
+      [upcoming.filter((b) => b.date <= addD(t, 30)).length, 'งานใน 30 วัน', false],
+      [paidMonth.length, 'งานยืนยันเดือนนี้', false],
+      ['฿' + baht(sum(paidMonth)), 'รายได้เดือนนี้ (ยืนยันแล้ว)', false],
+      [new7.length, 'จองใหม่ 7 วันล่าสุด', false],
+    ].map(([v, l, alert]) => `<div class="kpi${alert ? ' is-alert' : ''}"><b>${v}</b><span>${l}</span></div>`).join('');
+
+    // ต้องจัดการ
+    const todo = [];
+    slips.forEach((b) => todo.push(`<div class="item"><div class="item__top"><span class="pill s-รอตรวจสลิป">ตรวจสลิป</span><span class="item__date">${esc(b.name)}</span><span class="dim">${esc(b.type)} · ${th(b.date)}</span></div>
+      <div class="row">${slipLinks(b)}<button class="btn btn--sm btn--ok" data-status="มัดจำแล้ว" data-code="${esc(b.code)}">ยอดถูกต้อง · ยืนยันมัดจำ</button></div></div>`));
+    act.filter((b) => b.status === 'มัดจำแล้ว' && b.date < t).forEach((b) => todo.push(`<div class="item"><div class="item__top"><span class="pill s-ถ่ายแล้ว">ถ่ายผ่านไปแล้ว</span><span class="item__date">${esc(b.name)}</span><span class="dim">${th(b.date)}</span></div>
+      <div class="row"><button class="btn btn--sm" data-status="ถ่ายแล้ว" data-code="${esc(b.code)}">เปลี่ยนเป็น "ถ่ายแล้ว"</button></div></div>`));
+    act.filter((b) => b.status === 'ถ่ายแล้ว').forEach((b) => {
+      const due = addD(b.date, DELIVER_DAYS[b.type] || 14); const left = daysBetween(t, due);
+      todo.push(`<div class="item"><div class="item__top"><span class="pill ${left < 0 ? 's-ยกเลิก' : 's-รอคุย'}">${left < 0 ? 'เลยกำหนดส่งงาน ' + -left + ' วัน' : 'ส่งงานภายใน ' + left + ' วัน'}</span><span class="item__date">${esc(b.name)}</span><span class="dim">${esc(b.type)} · ถ่าย ${th(b.date)}</span></div>
+        <div class="row"><button class="btn btn--sm" data-status="ส่งงานแล้ว" data-code="${esc(b.code)}">ส่งงานแล้ว ✓</button></div></div>`);
+    });
+    talk.slice(0, 8).forEach((b) => todo.push(`<div class="item"><div class="item__top"><span class="pill s-รอคุย">รอคุย</span><span class="item__date">${esc(b.name)}</span><span class="dim">${esc(b.type)} · ${th(b.date)}</span></div>
+      <div class="row"><button class="btn btn--sm" data-msg="${esc(b.code)}">คัดลอกข้อความส่งลูกค้า</button>${b.phone ? `<a class="btn btn--sm" href="tel:${esc(b.phone)}">โทร</a>` : ''}</div></div>`));
+    $('#todo').innerHTML = todo.join('') || '<p class="empty">เรียบร้อยทุกอย่าง ✓</p>';
+
+    $('#soon').innerHTML = upcoming.filter((b) => b.date <= addD(t, 14)).map((b) => `<div class="item">
+      <div class="item__top"><span class="item__date">${th(b.date)}</span><span class="pill s-${esc(b.status)}">${esc(b.status)}</span></div>
+      <div>${esc(b.type)} · ${esc(b.pkg)}</div><div class="dim">${esc(b.time)} · ${esc(b.name)} · ${esc([b.place, b.province].filter(Boolean).join(', '))}</div></div>`).join('') || '<p class="empty">ยังไม่มีงานใน 14 วันนี้</p>';
+
+    // กราฟ: 12 เดือน (ย้อน 5 ถึงล่วงหน้า 6)
+    const months = []; const base = pd(t); base.setDate(1);
+    for (let i = -5; i <= 6; i++) { const d = new Date(base); d.setMonth(d.getMonth() + i); months.push(ymd(d).slice(0, 7)); }
+    const cnt = months.map((m) => act.filter((b) => b.date.startsWith(m)).length);
+    const max = Math.max(1, ...cnt);
+    $('#chartMonths').innerHTML = months.map((m, i) => `<div class="${m === month ? 'is-now' : ''}" title="${cnt[i]} งาน"><span>${cnt[i] || ''}</span><i style="height:${Math.round((cnt[i] / max) * 110)}px"></i><span>${pd(m + '-01').toLocaleDateString('th-TH', { month: 'short' })}</span></div>`).join('');
+    const bars = (el, map) => {
+      const rows = Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, 7); const m = Math.max(1, ...rows.map((r) => r[1]));
+      $(el).innerHTML = rows.map(([k, v]) => `<div class="bar"><span>${esc(k)}</span><span><i style="width:${(v / m) * 100}%"></i></span><span>${v}</span></div>`).join('') || '<p class="empty">ยังไม่มีข้อมูล</p>';
+    };
+    const by = (key) => act.reduce((o, b) => { const k = b[key] || 'ไม่ระบุ'; o[k] = (o[k] || 0) + 1; return o; }, {});
+    bars('#chartTypes', by('type')); bars('#chartSources', by('source'));
+  }
+
+  const slipLinks = (b) => String(b.slip || '').split('\n').filter(Boolean).map((u, i) => `<a class="btn btn--sm" href="${esc(u)}" target="_blank" rel="noopener">ดูสลิป${i ? ' ' + (i + 1) : ''}</a>`).join('');
+
+  // ปุ่มเปลี่ยนสถานะ / คัดลอกข้อความ (ใช้ร่วมทุกแท็บ)
+  document.addEventListener('click', async (e) => {
+    const st = e.target.closest('[data-status]');
+    if (st) { setStatus(st.dataset.code, st.dataset.status, st); return; }
+    const m = e.target.closest('[data-msg]');
+    if (m) {
+      m.disabled = true;
+      try { const text = await run('adminMessage', m.dataset.msg); toast((await copy(text)) ? 'คัดลอกข้อความแล้ว วางในแชทลูกค้าได้เลย' : 'คัดลอกไม่สำเร็จ', false); } catch (err) { fail(err); }
+      m.disabled = false;
+    }
+  });
+  async function setStatus(code, status, btn) {
+    if (btn) btn.disabled = true;
+    try {
+      const nb = await run('adminSetStatus', code, status);
+      D.bookings = D.bookings.map((b) => (b.code === code ? nb : b));
+      toast(`${nb.name}: ${status}${status === 'มัดจำแล้ว' ? ' · ลง Google Calendar แล้ว' : ''}`);
+      renderHome(); renderBookings();
+    } catch (err) { fail(err); if (btn) btn.disabled = false; }
+  }
+
+  /* =========================================================
+     การจอง
+     ========================================================= */
+  let fStatus = 'upcoming';
+  function renderBookings() {
+    const chips = [['upcoming', 'งานที่จะถึง'], ['all', 'ทั้งหมด'], ...D.statuses.map((s) => [s, s])];
+    $('#statusChips').innerHTML = chips.map(([k, l]) => {
+      const n = k === 'upcoming' ? active().filter((b) => b.date >= D.today).length : k === 'all' ? D.bookings.length : D.bookings.filter((b) => b.status === k).length;
+      return `<button class="chip${fStatus === k ? ' is-on' : ''}" data-f="${esc(k)}">${esc(l)} ${n}</button>`;
+    }).join('');
+    const q = $('#q').value.trim().toLowerCase();
+    let list = D.bookings.filter((b) => fStatus === 'all' || (fStatus === 'upcoming' ? b.status !== 'ยกเลิก' && b.date >= D.today : b.status === fStatus));
+    if (q) list = list.filter((b) => [b.code, b.name, b.phone, b.contact, b.place, b.province, b.type, b.note].join(' ').toLowerCase().includes(q));
+    list.sort((a, b) => (fStatus === 'upcoming' ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date)));
+    $('#bkList').innerHTML = list.map((b) => `<article class="bk">
+      <div class="bk__head"><b class="item__date">${th(b.date)}</b><span class="dim">${esc(b.time)}</span><span class="sp"></span>
+        <select data-code="${esc(b.code)}" class="stSel" aria-label="สถานะ">${D.statuses.map((s) => `<option${s === b.status ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></div>
+      <div><span class="pill s-${esc(b.status)}">${esc(b.status)}</span> <b>${esc(b.type)}</b> · ${esc(b.pkg)} · <b>${b.total ? (b.from ? 'เริ่มต้น ' : '') + '฿' + baht(b.total) : esc(b.totalText || 'สอบถามราคา')}</b></div>
+      <dl><dt>ลูกค้า</dt><dd>${esc(b.name)}</dd>
+        <dt>โทร</dt><dd>${b.phone ? `<a href="tel:${esc(b.phone)}">${esc(b.phone)}</a>` : '—'}</dd>
+        ${b.contact ? `<dt>LINE / FB</dt><dd>${esc(b.contact)}</dd>` : ''}
+        <dt>สถานที่</dt><dd>${esc([b.place, b.province].filter(Boolean).join(', '))}</dd>
+        ${b.people ? `<dt>จำนวนคน</dt><dd>${esc(b.people)}</dd>` : ''}
+        ${b.note ? `<dt>รายละเอียด</dt><dd style="white-space:pre-line">${esc(b.note)}</dd>` : ''}
+        <dt>รหัสจอง</dt><dd>${esc(b.code)} <span class="dim">· จองเมื่อ ${esc(b.created)}${b.source ? ' · รู้จักจาก ' + esc(b.source) : ''}</span></dd></dl>
+      <div class="row"><button class="btn btn--sm btn--w" data-msg="${esc(b.code)}">คัดลอกข้อความส่งลูกค้า</button>
+        <a class="btn btn--sm" href="${esc(b.view)}" target="_blank" rel="noopener">ดูสรุป</a>
+        <a class="btn btn--sm" href="${esc(b.edit)}" target="_blank" rel="noopener">แก้ก่อนส่ง</a>${slipLinks(b)}</div>
+      <details><summary>หมายเหตุของเรา${b.memo ? ' ✎' : ''}</summary>
+        <textarea class="inp" data-memo="${esc(b.code)}" style="margin-top:8px;min-height:70px">${esc(b.memo)}</textarea>
+        <button class="btn btn--sm" data-memosave="${esc(b.code)}" style="margin-top:6px">บันทึกหมายเหตุ</button></details>
+    </article>`).join('') || '<p class="empty">ไม่พบการจอง</p>';
+  }
+  $('#statusChips').addEventListener('click', (e) => { const c = e.target.closest('[data-f]'); if (c) { fStatus = c.dataset.f; renderBookings(); } });
+  $('#q').addEventListener('input', () => renderBookings());
+  $('#bkList').addEventListener('change', (e) => { const s = e.target.closest('.stSel'); if (s) setStatus(s.dataset.code, s.value, s); });
+  $('#bkList').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-memosave]'); if (!b) return;
+    const code = b.dataset.memosave; const val = $(`[data-memo="${CSS.escape(code)}"]`).value;
+    b.disabled = true;
+    try { await run('adminSaveMemo', code, val); D.bookings.find((x) => x.code === code).memo = val; toast('บันทึกหมายเหตุแล้ว'); } catch (err) { fail(err); }
+    b.disabled = false;
+  });
+
+  /* =========================================================
+     ปิดรับ
+     ========================================================= */
+  function renderClosed() {
+    const list = D.closed.filter((c) => c.date >= D.today).sort((a, b) => a.date.localeCompare(b.date));
+    $('#cList').innerHTML = list.map((c) => `<div class="item"><div class="item__top"><span class="item__date">${th(c.date)}</span>
+      <span class="muted">${c.start ? esc(c.start + '–' + c.end + ' น.') : 'ทั้งวัน'}</span><span class="dim">${esc(c.note)}</span></div>
+      <div class="row"><button class="btn btn--sm btn--bad" data-unclose="${c.row}" data-date="${esc(c.date)}">ยกเลิกการปิด</button></div></div>`).join('') || '<p class="empty">ยังไม่มีวันที่ปิดรับ</p>';
+  }
+  $('#cAll').addEventListener('change', (e) => { $('#cTimes').hidden = e.target.checked; });
+  $('#cAdd').addEventListener('click', async (e) => {
+    const all = $('#cAll').checked; const date = $('#cDate').value;
+    if (!date) return toast('เลือกวันที่ก่อน', true);
+    e.target.disabled = true;
+    try { await run('adminAddClosed', date, all ? '' : $('#cStart').value, all ? '' : $('#cEnd').value, $('#cNote').value);
+      D = await run('adminLoad'); renderClosed(); toast('ปิดรับ ' + th(date) + ' แล้ว'); $('#cNote').value = ''; } catch (err) { fail(err); }
+    e.target.disabled = false;
+  });
+  $('#cList').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-unclose]'); if (!b) return;
+    if (!confirm('ยกเลิกการปิดรับวันนี้?')) return;
+    b.disabled = true;
+    try { await run('adminRemoveClosed', Number(b.dataset.unclose), b.dataset.date); D = await run('adminLoad'); renderClosed(); toast('เปิดรับวันนั้นแล้ว'); } catch (err) { fail(err); b.disabled = false; }
+  });
+
+  /* =========================================================
+     รูปภาพ + รีวิว (ข้อมูลจาก GitHub)
+     ========================================================= */
+  async function loadSite() {
+    if (!D.github.ready) { $('#ghNeed').hidden = false; $('#rvBody').hidden = true; $('#rvLoading').hidden = false; $('#rvLoading').textContent = 'ต้องเชื่อม GitHub ก่อน (แท็บ ตั้งค่า)'; return; }
+    $('#photoLoading').hidden = false; $('#rvLoading').hidden = false;
+    try {
+      S = await run('adminSite');
+      admin = JSON.parse(JSON.stringify(S.admin));
+      $('#photoLoading').hidden = true; $('#photoBody').hidden = false;
+      $('#rvLoading').hidden = true; $('#rvBody').hidden = false;
+      renderPhotos(); renderReviews();
+    } catch (err) { $('#photoLoading').textContent = err.message; $('#rvLoading').textContent = err.message; }
+  }
+  const fileOf = (src) => src.split('/').pop();
+  function thumb(src) {
+    if (localThumb[src]) return localThumb[src];
+    const mineP = admin.photos.find((p) => p.src === src);
+    if (mineP || S.strip.includes(src)) return S.site + 'images/strip/' + fileOf(src);
+    if (S.cover.includes(src)) return S.site + 'images/cover/' + fileOf(src);
+    return S.site + src;
+  }
+  function setDirty(v) { dirty = v; $('#saveBar').hidden = !v; }
+
+  let gCat = 'wedding';
+  function renderPhotos() {
+    $('#uCat').innerHTML = Object.entries(CAT).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+    $('#mine').innerHTML = admin.photos.map((p, i) => `<div class="up"><img src="${esc(thumb(p.src))}" alt="" loading="lazy">
+      <div><b>${esc(CAT[p.category])}</b> <span class="dim">${esc(p.added || '')}</span><div class="dim">${esc(p.title || '')}</div>
+        <div class="row"><label class="chk"><input type="checkbox" data-pc="${i}" ${p.cover ? 'checked' : ''}> หน้าปก</label><label class="chk"><input type="checkbox" data-ps="${i}" ${p.strip ? 'checked' : ''}> แถบภาพวิ่ง</label></div></div>
+      <div class="row" style="flex-direction:column"><button class="btn btn--sm" data-up="${i}" ${i ? '' : 'disabled'}>↑</button><button class="btn btn--sm" data-down="${i}" ${i < admin.photos.length - 1 ? '' : 'disabled'}>↓</button><button class="btn btn--sm btn--bad" data-del="${i}">ลบ</button></div></div>`).join('') || '<p class="empty">ยังไม่มีรูปที่อัปจากแดชบอร์ด</p>';
+    const counts = {}; S.gallery.concat(admin.photos).forEach((g) => { counts[g.category] = (counts[g.category] || 0) + 1; });
+    $('#gCats').innerHTML = Object.entries(CAT).map(([k, v]) => `<button class="chip${gCat === k ? ' is-on' : ''}" data-gc="${k}">${v} ${counts[k] || 0}</button>`).join('');
+    const hidden = new Set(admin.hidden);
+    const list = admin.photos.filter((p) => p.category === gCat).concat(S.gallery.filter((g) => g.category === gCat && !admin.photos.some((p) => p.src === g.src)));
+    $('#gAll').innerHTML = list.map((g) => `<div class="th${hidden.has(g.src) ? ' is-hidden' : ''}${admin.photos.some((p) => p.src === g.src) ? ' is-new' : ''}" data-src="${esc(g.src)}" title="${esc(g.title || '')}"><img src="${esc(thumb(g.src))}" alt="" loading="lazy"></div>`).join('');
+  }
+  $('#gCats').addEventListener('click', (e) => { const c = e.target.closest('[data-gc]'); if (c) { gCat = c.dataset.gc; renderPhotos(); } });
+  $('#gAll').addEventListener('click', (e) => {
+    const t = e.target.closest('.th'); if (!t) return;
+    const src = t.dataset.src; const i = admin.hidden.indexOf(src);
+    if (i === -1) admin.hidden.push(src); else admin.hidden.splice(i, 1);
+    t.classList.toggle('is-hidden', i === -1); setDirty(true);
+  });
+  $('#mine').addEventListener('change', (e) => {
+    const c = e.target.dataset;
+    if (c.pc != null) admin.photos[+c.pc].cover = e.target.checked;
+    if (c.ps != null) admin.photos[+c.ps].strip = e.target.checked;
+    setDirty(true);
+  });
+  $('#mine').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return; const d = b.dataset; const P = admin.photos;
+    if (d.up != null) { const i = +d.up; [P[i - 1], P[i]] = [P[i], P[i - 1]]; }
+    else if (d.down != null) { const i = +d.down; [P[i + 1], P[i]] = [P[i], P[i + 1]]; }
+    else if (d.del != null) {
+      if (!confirm('ลบรูปนี้ออกจากเว็บ?')) return;
+      const [p] = P.splice(+d.del, 1); const f = fileOf(p.src);
+      delPending.push(p.src, 'images/strip/' + f, 'images/cover/' + f);
+    } else return;
+    setDirty(true); renderPhotos();
+  });
+
+  // เลือกรูป → ตัวอย่าง
+  let picked = [];
+  $('#uFiles').addEventListener('change', (e) => {
+    picked = Array.from(e.target.files || []).slice(0, 30);
+    $('#uPreview').innerHTML = picked.map((f) => `<div class="th"><img src="${URL.createObjectURL(f)}" alt=""></div>`).join('');
+    $('#uGo').disabled = !picked.length;
+    $('#uMsg').textContent = picked.length ? `เลือกแล้ว ${picked.length} รูป` : '';
+  });
+
+  // ย่อรูปในเครื่อง (ไม่ต้องย่อเอง): ขอบยาว 1600 = แกลเลอรี / 640 = แถบภาพวิ่ง / 560 = หน้าปก
+  async function decode(file) {
+    try { const b = await createImageBitmap(file, { imageOrientation: 'from-image' }); return { src: b, w: b.width, h: b.height }; } catch (e) { /* ลองวิธีปกติ */ }
+    const url = URL.createObjectURL(file); const img = new Image(); img.src = url; await img.decode();
+    return { src: img, w: img.naturalWidth, h: img.naturalHeight };
+  }
+  function scaleTo(im, edge, q) {
+    const s = Math.min(1, edge / Math.max(im.w, im.h)); const w = Math.round(im.w * s); const h = Math.round(im.h * s);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im.src, 0, 0, w, h);
+    const url = c.toDataURL('image/jpeg', q);
+    return { b64: url.split(',')[1], url, w, h };
+  }
+  $('#uGo').addEventListener('click', async () => {
+    if (!picked.length) return;
+    if (dirty && !confirm('มีการแก้อื่นที่ยังไม่บันทึก จะบันทึกรวมไปพร้อมกับการอัปโหลดนี้ ตกลงไหม?')) return;
+    const cat = $('#uCat').value; const desc = $('#uDesc').value.trim();
+    const cover = $('#uCover').checked; const strip = $('#uStrip').checked;
+    const btn = $('#uGo'); btn.disabled = true; $('#uProg').hidden = false;
+    const bar = $('#uProg i'); const total = picked.length * 3 + 1; let done = 0;
+    const tick = (msg) => { done += 1; bar.style.width = Math.round((done / total) * 100) + '%'; $('#uMsg').textContent = msg; };
+    const now = new Date(); const stamp = ymd(now).replace(/-/g, '').slice(2) + String(now.getHours()).padStart(2, '0') + String(now.getMinutes()).padStart(2, '0') + String(now.getSeconds()).padStart(2, '0');
+    const blobs = []; const added = [];
+    try {
+      for (let i = 0; i < picked.length; i++) {
+        const im = await decode(picked[i]);
+        const portrait = im.h > im.w;
+        const name = `${cat}-u${stamp}${String.fromCharCode(97 + (i % 26))}${i >= 26 ? i : ''}${portrait ? '-portrait' : ''}.jpg`;
+        const full = scaleTo(im, 1600, 0.82); const st = scaleTo(im, 640, 0.8); const cv = scaleTo(im, 560, 0.8);
+        blobs.push({ path: `images/${cat}/${name}`, sha: await run('adminBlob', full.b64) }); tick(`กำลังอัปโหลดรูปที่ ${i + 1}/${picked.length}…`);
+        blobs.push({ path: `images/strip/${name}`, sha: await run('adminBlob', st.b64) }); tick(`กำลังอัปโหลดรูปที่ ${i + 1}/${picked.length}…`);
+        blobs.push({ path: `images/cover/${name}`, sha: await run('adminBlob', cv.b64) }); tick(`กำลังอัปโหลดรูปที่ ${i + 1}/${picked.length}…`);
+        const src = `images/${cat}/${name}`; localThumb[src] = st.url;
+        const title = desc || CAT[cat];
+        added.push({ src, category: cat, title, alt: `${title} — ภาพ${CAT[cat]}โดย naaiprem.foto ช่างภาพโคราช`, width: full.w, height: full.h, cover, strip, added: ymd(now) });
+      }
+      const next = JSON.parse(JSON.stringify(admin)); next.photos = added.concat(next.photos);
+      await run('adminCommit', next, blobs, delPending.slice(), `อัปโหลดรูป${CAT[cat]} ${added.length} รูป`);
+      admin = next; S.admin = JSON.parse(JSON.stringify(next)); delPending.length = 0; setDirty(false); tick('อัปโหลดเสร็จแล้ว ✓ เว็บจะอัปเดตภายในประมาณ 1 นาที');
+      toast(`อัปโหลด ${added.length} รูปแล้ว ✓`);
+      picked = []; $('#uFiles').value = ''; $('#uPreview').innerHTML = ''; gCat = cat; renderPhotos(); watchDeploy();
+    } catch (err) { fail(err); $('#uMsg').textContent = 'อัปโหลดไม่สำเร็จ: ' + err.message; }
+    btn.disabled = !picked.length;
+  });
+
+  /* ---------- รีวิว + ประกาศ ---------- */
+  function renderReviews() {
+    $('#rvCat').innerHTML = Object.entries(CAT).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+    $('#notice').value = admin.notice || '';
+    $('#rvHide').checked = !!admin.hideSampleReviews;
+    const n = admin.reviews.length;
+    $('#rvState').textContent = n ? `บนเว็บแสดงรีวิวจริง ${n} รีวิว (รีวิวตัวอย่างไม่แสดงแล้ว)`
+      : `ตอนนี้บนเว็บยังเป็นรีวิวตัวอย่าง ${S.sampleReviews} รีวิว (ไม่ใช่ลูกค้าจริง) — เพิ่มรีวิวจริงด้านล่าง แล้วรีวิวตัวอย่างจะหายไปเอง`;
+    $('#rvHideWrap').hidden = n > 0;
+    $('#rvList').innerHTML = admin.reviews.map((r, i) => `<div class="rv"><div class="row"><b>${esc(r.name)}</b><span class="pill">${esc(CAT[r.category] || '')}</span><span class="dim">${esc(r.detail || '')}</span>
+      <span style="flex:1"></span><button class="btn btn--sm" data-rup="${i}" ${i ? '' : 'disabled'}>↑</button><button class="btn btn--sm btn--bad" data-rdel="${i}">ลบ</button></div>
+      <p class="muted" style="margin-top:4px">${esc(r.text)}</p></div>`).join('');
+  }
+  $('#notice').addEventListener('input', (e) => { admin.notice = e.target.value; setDirty(true); });
+  $('#rvHide').addEventListener('change', (e) => { admin.hideSampleReviews = e.target.checked; setDirty(true); });
+  $('#rvAdd').addEventListener('click', () => {
+    const name = $('#rvName').value.trim(); const text = $('#rvText').value.trim();
+    if (!name || !text) return toast('ใส่ชื่อลูกค้าและข้อความรีวิวก่อน', true);
+    admin.reviews.push({ name, category: $('#rvCat').value, detail: $('#rvDetail').value.trim(), text });
+    ['#rvName', '#rvDetail', '#rvText'].forEach((s) => { $(s).value = ''; });
+    setDirty(true); renderReviews(); toast('เพิ่มรีวิวแล้ว กด "บันทึกขึ้นเว็บ" เพื่อให้แสดงบนเว็บ');
+  });
+  $('#rvList').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return; const R = admin.reviews;
+    if (b.dataset.rup != null) { const i = +b.dataset.rup; [R[i - 1], R[i]] = [R[i], R[i - 1]]; }
+    else if (b.dataset.rdel != null) { if (!confirm('ลบรีวิวนี้?')) return; R.splice(+b.dataset.rdel, 1); } else return;
+    setDirty(true); renderReviews();
+  });
+
+  // บันทึกการแก้ (ซ่อนรูป / ลำดับ / ลบ / รีวิว / ประกาศ) เป็น commit เดียว
+  $('#saveGo').addEventListener('click', async (e) => {
+    e.target.disabled = true; $('#saveTxt').textContent = 'กำลังบันทึก…';
+    try {
+      await run('adminCommit', admin, [], delPending.slice(), 'แก้รูป / รีวิว / ประกาศ');
+      S.admin = JSON.parse(JSON.stringify(admin)); delPending.length = 0; setDirty(false);
+      toast('บันทึกแล้ว ✓ เว็บจะอัปเดตภายในประมาณ 1 นาที'); watchDeploy();
+    } catch (err) { fail(err); }
+    e.target.disabled = false; $('#saveTxt').textContent = 'มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก';
+  });
+  window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+  /* =========================================================
+     ตั้งค่า + สถานะเว็บ
+     ========================================================= */
+  function renderSettings() {
+    $('#ghState').innerHTML = D.github.ready ? '<span class="state ok"><i></i>เชื่อม GitHub แล้ว</span> — ใส่ token ใหม่ได้ถ้าหมดอายุ' : '<span class="state bad"><i></i>ยังไม่ได้เชื่อม</span>';
+    $('#links').innerHTML = [
+      ['เว็บไซต์', D.site], ['Google Sheet การจอง', D.sheetUrl], ['เพจ NAAI PREM', 'https://www.facebook.com/people/NAAI-PREM/61560883106906/'],
+      ['Google Search Console', 'https://search.google.com/search-console'], ['Google Business Profile', 'https://business.google.com/'],
+      ['Vercel', 'https://vercel.com/dashboard'], ['สร้างใบเสนอราคาเอง', D.site + 'quote.html'],
+    ].map(([l, u]) => `<a class="btn btn--sm" href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>`).join('');
+  }
+  $('#ghSave').addEventListener('click', async (e) => {
+    const tok = $('#ghToken').value.trim(); if (!tok) return toast('วาง token ก่อน', true);
+    e.target.disabled = true;
+    try { toast(await run('adminSaveToken', tok)); $('#ghToken').value = ''; D.github.ready = true; renderSettings(); $('#ghNeed').hidden = true; S = null; } catch (err) { fail(err); }
+    e.target.disabled = false;
+  });
+  const STATE = { success: ['ok', 'ออนไลน์แล้ว ✓'], pending: ['wait', 'กำลังอัปเดตเว็บ…'], in_progress: ['wait', 'กำลังอัปเดตเว็บ…'], queued: ['wait', 'กำลังรอคิวอัปเดต…'], failure: ['bad', 'อัปเดตไม่สำเร็จ'], error: ['bad', 'อัปเดตไม่สำเร็จ'], unknown: ['', 'ไม่ทราบสถานะ'] };
+  async function checkDeploy() {
+    try {
+      const d = await run('adminDeployStatus'); const [cls, txt] = STATE[d.state] || STATE.unknown;
+      $('#deploy').innerHTML = `<span class="state ${cls}"><i></i>${txt}</span><div class="dim" style="margin-top:6px">ล่าสุด: ${esc(d.message)} · ${new Date(d.date).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })}</div>`;
+      return d.state;
+    } catch (err) { $('#deploy').textContent = err.message; return 'error'; }
+  }
+  $('#dCheck').addEventListener('click', checkDeploy);
+  function watchDeploy() { // ตรวจทุก 10 วินาทีจนเว็บออนไลน์ (สูงสุด ~3 นาที)
+    let n = 0; clearInterval(watchDeploy.t);
+    watchDeploy.t = setInterval(async () => {
+      n += 1; const st = await checkDeploy();
+      if (st === 'success') { clearInterval(watchDeploy.t); toast('เว็บอัปเดตแล้ว ✓ ลองเปิดเว็บดูได้เลย'); }
+      if (st === 'failure' || st === 'error' || n > 18) clearInterval(watchDeploy.t);
+    }, 10000);
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>

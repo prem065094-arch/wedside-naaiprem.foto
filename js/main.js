@@ -1404,6 +1404,50 @@
     });
   }
 
+  /* ---------- ข้อมูลจากแดชบอร์ด (js/admin-data.js): รูปใหม่ / ซ่อนรูป / รีวิวจริง / ประกาศ ---------- */
+  function applyAdmin() {
+    if (typeof ADMIN === 'undefined' || !ADMIN) return;
+    const hidden = new Set(ADMIN.hidden || []);
+    const keep = (src) => !hidden.has(src);
+    const photos = (ADMIN.photos || []).filter((p) => p && p.src && p.category && p.width && p.height);
+    const adminSrc = new Set(photos.map((p) => p.src));
+    // รูปจากแดชบอร์ดขึ้นบนสุดของหมวดตัวเอง (ลำดับใน ADMIN.photos = ลำดับที่แสดง)
+    const merged = [
+      ...photos.map(({ src, category, title, alt, width, height }) => ({ src, category, title: title || '', alt: alt || title || '', width, height })),
+      ...GALLERY.filter((g) => !adminSrc.has(g.src)),
+    ].filter((g) => keep(g.src));
+    GALLERY.splice(0, GALLERY.length, ...merged);
+    const insert = (list, flag, start, step) => {
+      const out = list.filter(keep);
+      photos.filter((p) => p[flag]).forEach((p, i) => {
+        if (!out.includes(p.src)) out.splice(Math.min(start + i * step, out.length), 0, p.src);
+      });
+      list.splice(0, list.length, ...out);
+    };
+    if (typeof COVER !== 'undefined') insert(COVER, 'cover', 18, 3); // คอลัมน์กลางใกล้วงกลมโลโก้
+    if (typeof STRIP !== 'undefined') insert(STRIP, 'strip', 1, 3);
+
+    const real = (ADMIN.reviews || []).filter((r) => r && r.name && r.text);
+    if (typeof REVIEWS !== 'undefined') {
+      if (real.length) REVIEWS.splice(0, REVIEWS.length, ...real);
+      else if (ADMIN.hideSampleReviews) {
+        REVIEWS.length = 0;
+        $('#reviews')?.setAttribute('hidden', '');
+        $$('a[href="#reviews"]').forEach((a) => (a.closest('li') || a).setAttribute('hidden', ''));
+      }
+    }
+
+    const notice = String(ADMIN.notice || '').trim();
+    const eyebrow = $('.cover__eyebrow');
+    if (notice && eyebrow) {
+      const el = document.createElement('p');
+      el.className = 'cover__notice hero-in';
+      el.style.setProperty('--i', '2');
+      el.textContent = notice.slice(0, 160);
+      eyebrow.before(el);
+    }
+  }
+
   /* ---------- Start ---------- */
   if (typeof CONTACT === 'undefined' || typeof GALLERY === 'undefined') {
     console.error('naaiprem.foto: ไม่พบ js/data.js — ตรวจสอบว่าโหลด data.js ก่อน main.js');
@@ -1411,6 +1455,7 @@
     return;
   }
 
+  applyAdmin();
   const lightbox = createLightbox();
   initAnchors();
   initContacts();

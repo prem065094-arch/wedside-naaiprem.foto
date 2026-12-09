@@ -51,6 +51,8 @@ images/booking/     ภาพแนวตั้ง 4 ช่องของหั
 images/logo/        โลโก้: logo-mark.svg (ม่านรับแสง), favicon.svg, apple-touch-icon.png,
                     logo-square.png (รูปโปรไฟล์โซเชียล), logo-horizontal.png (พื้นโปร่งใส)
 apps-script/Code.gs   หลังบ้านระบบจอง (วางใน Apps Script ของ Google Sheet) — วิธีติดตั้ง: apps-script/SETUP.md
+apps-script/Admin.html  แดชบอร์ด naaiprem (ไฟล์ HTML "Admin" ใน Apps Script) เปิดที่ <deployment แบบ Only myself>/exec?page=admin
+js/admin-data.js  ★ แก้ผ่านแดชบอร์ด (commit ผ่าน GitHub API): photos / hidden / reviews / hideSampleReviews / notice — main.js `applyAdmin()` รวมเข้า GALLERY/COVER/STRIP/REVIEWS ก่อนสร้างหน้า
 ```
 `data.js` ต้องโหลดก่อน `main.js` (ทั้งสองไฟล์ใช้ `defer`)
 
@@ -83,7 +85,9 @@ apps-script/Code.gs   หลังบ้านระบบจอง (วาง�
   - ราคาแพ็กเกจ/ตัวเลือกเพิ่ม/บัญชีมัดจำ ดึงจาก `BOOKING` — คำนวณราคาใน quote.js ต้องตรงกับ `estimate()` ใน main.js
   - ลิงก์ลูกค้า `quote.html#q=<ข้อมูลบีบอัด>` (ข้อมูลอยู่หลัง # ไม่ถูกส่งไปเซิร์ฟเวอร์) → ปุ่ม "ยืนยันจองคิว" ไป `booking.html#pf=<base64 JSON>` ซึ่ง main.js กรอกประเภทงาน/แพ็กเกจ/ตัวเลือก/วัน/ชั่วโมง/ชื่อ/เบอร์/สถานที่ให้
   - พิมพ์/PDF: `@media print` ใน quote.css บีบให้จบ A4 หน้าเดียว — เพิ่มเนื้อหาในเอกสารต้องเช็กว่ายังไม่ล้นหน้า 2
-- **REVIEWS** — ต้องมีรีวิวครบทั้ง 4 ประเภทงาน
+- **แดชบอร์ด** — เปรมจัดการเองได้: รูปที่อัป (`images/<หมวด>/<หมวด>-u<เวลา>[-portrait].jpg` + strip/cover ขนาดย่อ) อยู่ใน `ADMIN.photos` ไม่ใช่ `GALLERY` · ซ่อนรูปเดิมด้วย `ADMIN.hidden` · **อย่าแก้ js/admin-data.js ทับของเปรมโดยไม่ดึงล่าสุดก่อน** (git pull) เพราะแดชบอร์ด commit เข้า main โดยตรง
+  - ฟังก์ชันฝั่ง Apps Script ที่แดชบอร์ดเรียก ชื่อ `admin…` (ไม่มี _ ท้าย) และเรียก `owner_()` ก่อนเสมอ
+- **REVIEWS** — ต้องมีรีวิวครบทั้ง 4 ประเภทงาน ⚠️ รีวิวใน data.js เป็นรีวิวตัวอย่าง (ไม่ใช่ลูกค้าจริง) — รีวิวจริงใส่ผ่านแดชบอร์ด (`ADMIN.reviews`) แล้วตัวอย่างจะถูกแทนที่
 - ข้อความ section อื่นๆ (แนะนำตัว, บริการ, FAQ, ขั้นตอน, ระยะเวลาส่งงาน) อยู่ใน `index.html` โดยตรง และมีคอมเมนต์ `<!-- แก้: ... -->` กำกับไว้
 - ส่วนแนะนำตัว (`#about`): "สวัสดีครับ ผมเปรม ช่างภาพเฟรนลี่…" + ภาพ 3 ใบแบบโพลารอยด์ — ถ้าได้รูปตัวเปรมเอง ให้ใส่แทนภาพตรงกลาง (`intro__photo--2`)
 

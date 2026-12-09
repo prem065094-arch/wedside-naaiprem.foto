@@ -6,6 +6,8 @@
    • doPost : รับคำขอจอง / รับสลิปมัดจำ → บันทึกลงชีต + เก็บสลิปใน Drive + ส่งอีเมลแจ้ง
    • เปลี่ยนสถานะในชีตเป็น "มัดจำแล้ว" → ลง Google Calendar อัตโนมัติ / "ยกเลิก" → ลบออก
    • ทุกการจองมีลิงก์ "สรุปการจอง" (คอลัมน์สุดท้าย) ส่งให้ลูกค้าตรวจรายละเอียด — แก้แถวในชีตแล้วลิงก์อัปเดตเอง
+   • แดชบอร์ด (ไฟล์ Admin.html): <URL เว็บแอปแบบ "เฉพาะฉัน">?page=admin — ดูภาพรวม จัดการการจอง/วันปิดรับ
+     อัปโหลดรูปขึ้นเว็บ (ส่งเข้า GitHub → Vercel อัปเว็บเอง) รีวิวจริง และประกาศบนหน้าปก
    ===================================================================== */
 
 const CONFIG = {
@@ -22,6 +24,8 @@ const CONFIG = {
   MAX_SLIP_BYTES: 8 * 1024 * 1024,
   TZ: 'Asia/Bangkok',
   SITE_URL: 'https://wedside-naaipremfoto.vercel.app/', // ใช้สร้างลิงก์สรุปการจอง (quote.html) — เปลี่ยนโดเมนต้องแก้ตรงนี้
+  GITHUB_REPO: 'prem065094-arch/wedside-naaiprem.foto',  // แดชบอร์ดอัปโหลดรูป/แก้ js/admin-data.js ผ่าน repo นี้
+  GITHUB_BRANCH: 'main',                                  // Vercel อัปเว็บอัตโนมัติเมื่อมี commit ใหม่ใน branch นี้
 };
 
 const HEADERS = ['รหัสจอง', 'ส่งเมื่อ', 'สถานะ', 'ประเภทงาน', 'แพ็กเกจ', 'วันที่ถ่าย', 'ช่วงเวลา',
@@ -79,6 +83,7 @@ function setup() {
 
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('naaiprem.foto')
+    .addItem('วิธีเปิดแดชบอร์ด', 'showDashboardHelp')
     .addItem('ข้อความส่งลูกค้า (แถวที่เลือก)', 'showSummaryMessage')
     .addItem('สร้างลิงก์สรุปการจองทุกแถว', 'refreshAllSummaries')
     .addSeparator()
@@ -90,7 +95,8 @@ function onOpen() {
 /* ---------------------------------------------------------------------
    Web app
    --------------------------------------------------------------------- */
-function doGet() {
+function doGet(e) {
+  if (e && e.parameter && e.parameter.page === 'admin') return adminPage_();
   try {
     return json_(Object.assign({ ok: true }, availability_()));
   } catch (err) {
@@ -581,4 +587,272 @@ function thaiDate_(dateStr) {
   const [y, m, d] = String(dateStr).split('-').map(Number);
   if (!y || !m || !d) return dateStr;
   return `${d} ${THAI_MONTHS[m - 1]} ${y + 543}`;
+}
+
+
+/* =====================================================================
+   แดชบอร์ด naaiprem (Admin.html)
+   • Deploy แยกอีกอัน: Deploy → New deployment → Web app → Execute as: Me / Who has access: Only myself
+   • เปิด <URL ของ deployment นั้น>?page=admin (ต้องล็อกอินบัญชี Google เจ้าของ)
+   • ทุกฟังก์ชัน admin… เช็กเจ้าของก่อนเสมอ — เรียกผ่านลิงก์จองสาธารณะ (ไม่ล็อกอิน) จะถูกปฏิเสธ
+   ===================================================================== */
+const ADMIN_FILE = 'js/admin-data.js';
+const CATEGORIES = { wedding: 'งานแต่ง', graduation: 'รับปริญญา', portfolio: 'พอร์ตนักเรียน', ordination: 'งานบวช' };
+
+function isOwner_() {
+  try {
+    const who = Session.getActiveUser().getEmail();
+    return Boolean(who) && who === Session.getEffectiveUser().getEmail();
+  } catch (err) { return false; }
+}
+function owner_() {
+  if (!isOwner_()) throw new Error('ไม่มีสิทธิ์ใช้งาน — เปิดแดชบอร์ดจากลิงก์ของเจ้าของ และล็อกอินบัญชี Google ของคุณ');
+}
+
+function adminPage_() {
+  if (!isOwner_()) {
+    return HtmlService.createHtmlOutput('<p style="font-family:sans-serif;padding:40px;line-height:1.7">หน้านี้สำหรับเจ้าของเว็บเท่านั้น<br>เปิดจากลิงก์แดชบอร์ด (Deploy แบบ "Only myself") และล็อกอินบัญชี Google ของคุณ</p>')
+      .setTitle('naaiprem · แดชบอร์ด');
+  }
+  return HtmlService.createHtmlOutputFromFile('Admin')
+    .setTitle('naaiprem · แดชบอร์ด')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+function showDashboardHelp() {
+  SpreadsheetApp.getUi().alert('เปิดแดชบอร์ด naaiprem',
+    'ใช้ลิงก์ที่บันทึกไว้ตอนติดตั้ง (ลงท้ายด้วย /exec?page=admin)\n\n' +
+    'ถ้ายังไม่มี: Apps Script → Deploy → New deployment → Web app\n' +
+    'Execute as: Me · Who has access: Only myself → Deploy\n' +
+    'คัดลอก URL แล้วต่อท้ายด้วย ?page=admin แล้วบันทึกไว้ใน Bookmark', SpreadsheetApp.getUi().ButtonSet.OK);
+}
+
+/* ---------- การจอง ---------- */
+function bookingObj_(r, rowNo) {
+  const pkg = String(r[COL.pkg - 1] || '');
+  const cut = pkg.lastIndexOf(' · ');
+  const totalTxt = cut === -1 ? '' : pkg.slice(cut + 3);
+  const links = summaryLinks_(r);
+  return {
+    row: rowNo, code: r[COL.code - 1], created: r[COL.created - 1], status: r[COL.status - 1],
+    type: r[COL.type - 1], pkg: cut === -1 ? pkg : pkg.slice(0, cut), totalText: totalTxt,
+    total: Number(totalTxt.replace(/[^\d]/g, '')) || 0, from: /เริ่มต้น/.test(totalTxt),
+    date: normDate_(r[COL.date - 1]) || r[COL.date - 1], time: r[COL.time - 1],
+    name: r[COL.name - 1], phone: r[COL.phone - 1], contact: r[COL.contact - 1],
+    place: r[COL.place - 1], province: r[COL.province - 1], people: r[COL.people - 1],
+    source: r[COL.source - 1], note: r[COL.note - 1], slip: r[COL.slip - 1], slipAt: r[COL.slipAt - 1],
+    memo: r[COL.memo - 1], view: links.view, edit: links.edit,
+  };
+}
+
+function findRow_(code) {
+  const sh = sheet_();
+  const last = sh.getLastRow();
+  if (last < 2) throw new Error('ไม่พบรหัสจอง');
+  const codes = sh.getRange(2, COL.code, last - 1, 1).getDisplayValues().map((x) => x[0]);
+  const i = codes.indexOf(String(code));
+  if (i === -1) throw new Error('ไม่พบรหัสจอง ' + code);
+  return i + 2;
+}
+
+function adminLoad() {
+  owner_();
+  const sh = sheet_();
+  const last = sh.getLastRow();
+  const rows = last < 2 ? [] : sh.getRange(2, 1, last - 1, HEADERS.length).getDisplayValues();
+  const bookings = rows.map((r, i) => (r[COL.code - 1] ? bookingObj_(r, i + 2) : null)).filter(Boolean);
+  const cl = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CONFIG.SHEET_CLOSED);
+  const cLast = cl ? cl.getLastRow() : 1;
+  const closed = cLast < 2 ? [] : cl.getRange(2, 1, cLast - 1, 4).getDisplayValues()
+    .map((r, i) => ({ row: i + 2, date: normDate_(r[0]) || r[0], start: r[1], end: r[2], note: r[3] }))
+    .filter((c) => c.date);
+  return {
+    bookings: bookings, closed: closed, statuses: CONFIG.STATUSES, today: todayStr_(),
+    sheetUrl: SpreadsheetApp.getActiveSpreadsheet().getUrl(), site: CONFIG.SITE_URL,
+    github: { ready: Boolean(PropertiesService.getScriptProperties().getProperty('GH_TOKEN')), repo: CONFIG.GITHUB_REPO },
+  };
+}
+
+function adminSetStatus(code, status) {
+  owner_();
+  if (CONFIG.STATUSES.indexOf(status) === -1) throw new Error('สถานะไม่ถูกต้อง');
+  const row = findRow_(code);
+  sheet_().getRange(row, COL.status).setValue(status); // แก้ด้วยสคริปต์ onEdit ไม่ทำงาน → ซิงก์เอง
+  syncRow_(row);
+  const res = refreshSummary_(row);
+  return bookingObj_(res.r, row);
+}
+
+function adminSaveMemo(code, memo) {
+  owner_();
+  const row = findRow_(code);
+  writeRow_(sheet_(), row, [String(memo || '').slice(0, 1000)], COL.memo);
+  return true;
+}
+
+function adminMessage(code) {
+  owner_();
+  const res = refreshSummary_(findRow_(code));
+  return customerMessage_(res.r, res.links.view);
+}
+
+/* ---------- วันปิดรับ ---------- */
+function adminAddClosed(date, start, end, note) {
+  owner_();
+  const d = normDate_(date);
+  if (!d) throw new Error('วันที่ไม่ถูกต้อง');
+  const s = start ? normTime_(start) : '';
+  const e = end ? normTime_(end) : '';
+  if ((start && !s) || (end && !e) || (s && e && s >= e) || (Boolean(s) !== Boolean(e))) throw new Error('ช่วงเวลาไม่ถูกต้อง (เว้นว่างทั้งคู่ = ปิดทั้งวัน)');
+  const cl = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CONFIG.SHEET_CLOSED);
+  writeRow_(cl, cl.getLastRow() + 1, [d, s, e, String(note || '').slice(0, 200)]);
+  return true;
+}
+
+function adminRemoveClosed(row, date) {
+  owner_();
+  const cl = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CONFIG.SHEET_CLOSED);
+  const cur = normDate_(cl.getRange(row, 1).getDisplayValue());
+  if (row < 2 || cur !== date) throw new Error('ข้อมูลเปลี่ยนไปแล้ว ลองรีเฟรชแดชบอร์ด');
+  cl.deleteRow(row);
+  return true;
+}
+
+/* ---------- GitHub (อัปโหลดรูป / แก้ admin-data.js) ---------- */
+function gh_(method, path, body) {
+  const token = PropertiesService.getScriptProperties().getProperty('GH_TOKEN');
+  if (!token) throw new Error('ยังไม่ได้ใส่ GitHub token — ไปที่แท็บ "ตั้งค่า"');
+  const opts = {
+    method: method, muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+  };
+  if (body) { opts.contentType = 'application/json'; opts.payload = JSON.stringify(body); }
+  const res = UrlFetchApp.fetch('https://api.github.com' + path, opts);
+  const code = res.getResponseCode();
+  const txt = res.getContentText();
+  if (code >= 300) {
+    let msg = txt.slice(0, 200);
+    try { msg = JSON.parse(txt).message || msg; } catch (err) { /* ใช้ข้อความดิบ */ }
+    throw new Error('GitHub ' + code + ': ' + msg);
+  }
+  return txt ? JSON.parse(txt) : {};
+}
+
+function ghFile_(path) {
+  const f = gh_('get', '/repos/' + CONFIG.GITHUB_REPO + '/contents/' + path + '?ref=' + CONFIG.GITHUB_BRANCH);
+  return Utilities.newBlob(Utilities.base64Decode(String(f.content || '').replace(/\s/g, ''))).getDataAsString('UTF-8');
+}
+
+function adminSaveToken(token) {
+  owner_();
+  const props = PropertiesService.getScriptProperties();
+  const old = props.getProperty('GH_TOKEN');
+  props.setProperty('GH_TOKEN', String(token || '').trim());
+  try {
+    const repo = gh_('get', '/repos/' + CONFIG.GITHUB_REPO);
+    if (!repo.permissions || !repo.permissions.push) throw new Error('token นี้ไม่มีสิทธิ์เขียน (Contents: Read and write)');
+    return 'เชื่อม GitHub สำเร็จ ✓ ' + repo.full_name;
+  } catch (err) {
+    if (old) props.setProperty('GH_TOKEN', old); else props.deleteProperty('GH_TOKEN');
+    throw err;
+  }
+}
+
+// ข้อมูลเว็บปัจจุบัน: รูปทั้งหมดใน GALLERY (data.js) + ADMIN (admin-data.js) ล่าสุดจาก GitHub
+function adminSite() {
+  owner_();
+  const dataJs = ghFile_('js/data.js');
+  const site = new Function(dataJs + '\nreturn { GALLERY: GALLERY, COVER: COVER, STRIP: STRIP, REVIEWS: REVIEWS };')();
+  let admin = { photos: [], hidden: [], reviews: [], hideSampleReviews: false, notice: '' };
+  try {
+    const txt = ghFile_(ADMIN_FILE);
+    const m = txt.match(/const ADMIN = (\{[\s\S]*\});/);
+    if (m) admin = Object.assign(admin, JSON.parse(m[1]));
+  } catch (err) { /* ยังไม่มีไฟล์ → เริ่มว่าง */ }
+  return {
+    gallery: site.GALLERY.map((g) => ({ src: g.src, category: g.category, title: g.title, width: g.width, height: g.height })),
+    cover: site.COVER, strip: site.STRIP, sampleReviews: site.REVIEWS.length, admin: admin, site: CONFIG.SITE_URL,
+  };
+}
+
+function adminBlob(b64) {
+  owner_();
+  if (!/^[A-Za-z0-9+/=]+$/.test(String(b64 || '')) || b64.length > 12 * 1024 * 1024) throw new Error('ไฟล์รูปไม่ถูกต้องหรือใหญ่เกินไป');
+  return gh_('post', '/repos/' + CONFIG.GITHUB_REPO + '/git/blobs', { content: b64, encoding: 'base64' }).sha;
+}
+
+function cleanAdmin_(a) {
+  const str = (v, max) => String(v == null ? '' : v).slice(0, max);
+  const okSrc = (src) => /^images\/(wedding|graduation|portfolio|ordination)\/[\w-]+\.jpg$/.test(String(src || ''));
+  return {
+    photos: (a.photos || []).filter((p) => okSrc(p.src) && CATEGORIES[p.category]).slice(0, 500).map((p) => ({
+      src: p.src, category: p.category, title: str(p.title, 80), alt: str(p.alt, 200),
+      width: Math.round(Number(p.width)) || 0, height: Math.round(Number(p.height)) || 0,
+      cover: Boolean(p.cover), strip: Boolean(p.strip), added: str(p.added, 10),
+    })),
+    hidden: (a.hidden || []).filter(okSrc).slice(0, 2000),
+    reviews: (a.reviews || []).filter((r) => r && r.name && r.text).slice(0, 60).map((r) => ({
+      name: str(r.name, 60), category: CATEGORIES[r.category] ? r.category : 'wedding', detail: str(r.detail, 80), text: str(r.text, 600),
+    })),
+    hideSampleReviews: Boolean(a.hideSampleReviews),
+    notice: str(a.notice, 160).trim(),
+  };
+}
+
+function adminFile_(a) {
+  return '/* ไฟล์นี้แก้ผ่าน "แดชบอร์ด naaiprem" (Apps Script) — รูปที่อัปโหลด / ซ่อนรูป / รีวิวจริง / ประกาศ\n' +
+    '   แก้ด้วยมือได้ แต่ต้องเป็น JSON ที่ถูกต้อง (main.js อ่านค่าเหล่านี้ตอนเปิดเว็บ) */\n' +
+    'const ADMIN = ' + JSON.stringify(a, null, 2) + ';\n';
+}
+
+// commit เดียว: ไฟล์รูปใหม่ (blob ที่อัปไว้แล้ว) + ลบไฟล์รูป + admin-data.js → Vercel อัปเว็บอัตโนมัติ
+function adminCommit(admin, blobs, deletes, message) {
+  owner_();
+  const repo = '/repos/' + CONFIG.GITHUB_REPO;
+  const okPath = (p) => /^images\/(wedding|graduation|portfolio|ordination|cover|strip)\/[\w-]+\.jpg$/.test(String(p || ''));
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const head = gh_('get', repo + '/git/ref/heads/' + CONFIG.GITHUB_BRANCH).object.sha;
+    const base = gh_('get', repo + '/git/commits/' + head);
+    const tree = [];
+    (blobs || []).filter((b) => okPath(b.path) && /^[0-9a-f]{40}$/.test(b.sha))
+      .forEach((b) => tree.push({ path: b.path, mode: '100644', type: 'blob', sha: b.sha }));
+    if (deletes && deletes.length) {
+      // ลบเฉพาะไฟล์ที่มีอยู่จริง (ไม่งั้น GitHub ตอบ error)
+      const all = gh_('get', repo + '/git/trees/' + base.tree.sha + '?recursive=1').tree.map((t) => t.path);
+      deletes.filter((p) => okPath(p) && all.indexOf(p) !== -1)
+        .forEach((p) => tree.push({ path: p, mode: '100644', type: 'blob', sha: null }));
+    }
+    if (admin) tree.push({ path: ADMIN_FILE, mode: '100644', type: 'blob', content: adminFile_(cleanAdmin_(admin)) });
+    if (!tree.length) return { sha: head, nothing: true };
+    const newTree = gh_('post', repo + '/git/trees', { base_tree: base.tree.sha, tree: tree });
+    const commit = gh_('post', repo + '/git/commits', {
+      message: '[แดชบอร์ด] ' + String(message || 'อัปเดตเว็บ').slice(0, 120), tree: newTree.sha, parents: [head],
+    });
+    gh_('patch', repo + '/git/refs/heads/' + CONFIG.GITHUB_BRANCH, { sha: commit.sha });
+    return { sha: commit.sha };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// สถานะเว็บ: commit ล่าสุด + ผล deploy ของ Vercel (Vercel รายงานสถานะกลับไปที่ GitHub)
+function adminDeployStatus() {
+  owner_();
+  const repo = '/repos/' + CONFIG.GITHUB_REPO;
+  const c = gh_('get', repo + '/commits/' + CONFIG.GITHUB_BRANCH);
+  let state = 'unknown';
+  try {
+    const d = gh_('get', repo + '/commits/' + c.sha + '/status');
+    state = d.total_count ? d.state : 'unknown';
+    if (state === 'unknown') {
+      const runs = gh_('get', repo + '/deployments?sha=' + c.sha + '&per_page=1');
+      if (runs.length) {
+        const st = gh_('get', repo + '/deployments/' + runs[0].id + '/statuses?per_page=1');
+        if (st.length) state = st[0].state;
+      }
+    }
+  } catch (err) { /* ไม่มีสถานะ */ }
+  return { sha: c.sha.slice(0, 7), message: c.commit.message.split('\n')[0], date: c.commit.author.date, state: state };
 }
