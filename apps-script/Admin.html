@@ -542,9 +542,11 @@ code{background:var(--sf2);padding:1px 6px;border-radius:6px;font-size:.85em}
   function thumb(src) {
     if (localThumb[src]) return localThumb[src];
     const mineP = admin.photos.find((p) => p.src === src);
-    if (mineP || S.strip.includes(src)) return S.site + 'images/strip/' + fileOf(src);
-    if (S.cover.includes(src)) return S.site + 'images/cover/' + fileOf(src);
-    return S.site + src;
+    // โหลดรูปตัวอย่างจาก GitHub โดยตรง (ไม่ผ่าน Vercel: ไม่โดนหน้า Security Checkpoint และเห็นรูปที่เพิ่งอัปทันทีก่อนเว็บอัปเดตเสร็จ)
+    const base = D.github && D.github.repo ? `https://raw.githubusercontent.com/${D.github.repo}/main/` : S.site;
+    if (mineP || S.strip.includes(src)) return base + 'images/strip/' + fileOf(src);
+    if (S.cover.includes(src)) return base + 'images/cover/' + fileOf(src);
+    return base + src;
   }
   function setDirty(v) { dirty = v; $('#saveBar').hidden = !v; }
 
