@@ -762,8 +762,8 @@ function adminSaveToken(token) {
 function adminSite() {
   owner_();
   const dataJs = ghFile_('js/data.js');
-  const site = new Function(dataJs + '\nreturn { GALLERY: GALLERY, COVER: COVER, STRIP: STRIP, REVIEWS: REVIEWS };')();
-  let admin = { photos: [], hidden: [], reviews: [], hideSampleReviews: false, notice: '' };
+  const site = new Function(dataJs + '\nreturn { GALLERY: GALLERY, COVER: COVER, STRIP: STRIP, REVIEWS: REVIEWS, BOOKING: BOOKING, QUOTE: QUOTE };')();
+  let admin = { photos: [], hidden: [], reviews: [], hideSampleReviews: false, notice: '', prices: {}, depositPercent: null };
   try {
     const txt = ghFile_(ADMIN_FILE);
     const m = txt.match(/const ADMIN = (\{[\s\S]*\});/);
@@ -772,6 +772,14 @@ function adminSite() {
   return {
     gallery: site.GALLERY.map((g) => ({ src: g.src, category: g.category, title: g.title, width: g.width, height: g.height })),
     cover: site.COVER, strip: site.STRIP, sampleReviews: site.REVIEWS.length, admin: admin, site: CONFIG.SITE_URL,
+    // ราคาตั้งต้นจาก data.js (แดชบอร์ดเก็บเฉพาะตัวที่แก้ไว้ใน ADMIN.prices)
+    booking: site.BOOKING.types.map((t) => ({
+      id: t.id, label: t.label,
+      packages: t.packages.map((p) => ({ id: p.id, label: p.label, amount: p.amount, hourlyRate: p.hourlyRate, pairRate: p.pairRate,
+        from: !!p.from, hourly: !!p.hourly, minHours: p.minHours, maxHours: p.maxHours })),
+      addons: (t.addons || []).map((a) => ({ id: a.id, label: a.label, amount: a.amount, byPkg: a.byPkg || null })),
+    })),
+    depositPercent: site.QUOTE.depositPercent,
   };
 }
 
@@ -796,12 +804,25 @@ function cleanAdmin_(a) {
     })),
     hideSampleReviews: Boolean(a.hideSampleReviews),
     notice: str(a.notice, 160).trim(),
+    prices: cleanPrices_(a.prices),
+    depositPercent: (function (d) { return d === '' || d == null || !isFinite(Number(d)) ? null : Math.max(0, Math.min(100, Math.round(Number(d)))); })(a.depositPercent),
   };
 }
 
+// ADMIN.prices: { 'wedding.ceremony': 5500, 'portfolio.solo.pair': 1000, 'wedding.+photographer': 4000, 'ordination.+photographer.day1': 3500 }
+function cleanPrices_(p) {
+  const out = {};
+  Object.keys(p || {}).slice(0, 200).forEach((k) => {
+    const v = Number(p[k]);
+    if (/^[a-z0-9]+\.\+?[a-z0-9]+(\.[a-z0-9]+)?$/.test(k) && isFinite(v) && v >= 0 && v <= 1000000) out[k] = Math.round(v);
+  });
+  return out;
+}
+
 function adminFile_(a) {
-  return '/* ไฟล์นี้แก้ผ่าน "แดชบอร์ด naaiprem" (Apps Script) — รูปที่อัปโหลด / ซ่อนรูป / รีวิวจริง / ประกาศ\n' +
-    '   แก้ด้วยมือได้ แต่ต้องเป็น JSON ที่ถูกต้อง (main.js อ่านค่าเหล่านี้ตอนเปิดเว็บ) */\n' +
+  return '/* ไฟล์นี้แก้ผ่าน "แดชบอร์ด naaiprem" (Apps Script) — รูปที่อัปโหลด / ซ่อนรูป / รีวิวจริง / ประกาศ / ราคา / มัดจำ\n' +
+    '   แก้ด้วยมือได้ แต่ต้องเป็น JSON ที่ถูกต้อง (main.js / quote.js อ่านค่าเหล่านี้ตอนเปิดเว็บ)\n' +
+    '   prices = ราคาที่แก้ทับ BOOKING ใน data.js (ดู applyAdminPrices ใน data.js) */\n' +
     'const ADMIN = ' + JSON.stringify(a, null, 2) + ';\n';
 }
 

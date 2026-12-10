@@ -345,14 +345,14 @@
             <div class="service__body">
               <p class="service__tags">พิธีเช้า · งานเลี้ยง · พรีเวดดิ้ง</p>
               <h3 class="service__title">งานแต่งงาน</h3>
-              <p class="service__price">เริ่มต้น <strong data-count="5500">5,500</strong> บาท</p><!-- แก้: ราคาเริ่มต้น -->
+              <p class="service__price">เริ่มต้น <strong data-count="5500" data-price-from="wedding">5,500</strong> บาท</p><!-- แก้: ราคาเริ่มต้น -->
               <p class="service__text">เล่าเรื่องวันสำคัญของคุณสองคนผ่านภาพที่เป็นธรรมชาติ ตั้งแต่พิธีเช้าจนจบงานเลี้ยง</p>
-              <!-- แก้: ราคาแต่ละแพ็กเกจ (ให้ตรงกับ BOOKING ใน js/data.js) -->
+              <!-- แก้: ราคาแต่ละแพ็กเกจ (ให้ตรงกับ BOOKING ใน js/data.js) · ตัวเลขที่มี data-price ถูกเขียนใหม่ตามราคาที่แก้ในแดชบอร์ด -->
               <ul class="service__prices">
-                <li><span>พิธีเช้า <small>เช้า–เที่ยง</small></span><b>5,500 บาท</b></li>
-                <li><span>งานเลี้ยง <small>เย็น–ดึก</small></span><b>5,500 บาท</b></li>
-                <li><span>เพิ่มช่างภาพ <small>พิธีเช้า หรือ งานเลี้ยง</small></span><b>+4,000 บาท</b></li>
-                <li><span>เหมาทั้งวัน <small>เช้า + เย็น + <span class="nowrap">อาฟเตอร์ปาร์ตี้</span><br>ช่างภาพ 2 คน</small></span><b>13,999 บาท</b></li>
+                <li><span>พิธีเช้า <small>เช้า–เที่ยง</small></span><b data-price="wedding.ceremony">5,500 บาท</b></li>
+                <li><span>งานเลี้ยง <small>เย็น–ดึก</small></span><b data-price="wedding.reception">5,500 บาท</b></li>
+                <li><span>เพิ่มช่างภาพ <small>พิธีเช้า หรือ งานเลี้ยง</small></span><b data-price="wedding.+photographer" data-fmt="+{} บาท">+4,000 บาท</b></li>
+                <li><span>เหมาทั้งวัน <small>เช้า + เย็น + <span class="nowrap">อาฟเตอร์ปาร์ตี้</span><br>ช่างภาพ 2 คน</small></span><b data-price="wedding.both">13,999 บาท</b></li>
               </ul>
               <ul class="service__list">
                 <li>แพ็กเกจเหมาทั้งวัน แถมระบบ QR Code ฟรี แขกสแกนดูรูปในงานได้ทันที</li>
@@ -375,13 +375,13 @@
             <div class="service__body">
               <p class="service__tags">ซ้อมใหญ่ · วันรับจริง · ถ่ายนอกรอบ</p>
               <h3 class="service__title">รับปริญญา</h3>
-              <p class="service__price">เริ่มต้น <strong data-count="1200">1,200</strong> บาท</p><!-- แก้: ราคาเริ่มต้น -->
+              <p class="service__price">เริ่มต้น <strong data-count="1200" data-price-from="graduation">1,200</strong> บาท</p><!-- แก้: ราคาเริ่มต้น -->
               <p class="service__text">เก็บความภูมิใจของบัณฑิตและครอบครัว ทั้งภาพเดี่ยว ภาพหมู่กับเพื่อน และภาพครอบครัวแบบมีสไตล์</p>
-              <!-- แก้: ราคาแต่ละแพ็กเกจ (ให้ตรงกับ BOOKING ใน js/data.js) -->
+              <!-- แก้: ราคาแต่ละแพ็กเกจ (ให้ตรงกับ BOOKING ใน js/data.js) · ตัวเลขที่มี data-price ถูกเขียนใหม่ตามราคาที่แก้ในแดชบอร์ด -->
               <ul class="service__prices">
-                <li><span>รายชั่วโมง</span><b>1,200 บาท/ชม.</b></li>
-                <li><span>ครึ่งวัน <small>เช้า หรือ บ่าย</small></span><b>3,500 บาท</b></li>
-                <li><span>เต็มวัน</span><b>5,500 บาท</b></li>
+                <li><span>รายชั่วโมง</span><b data-price="graduation.hourly" data-fmt="{} บาท/ชม.">1,200 บาท/ชม.</b></li>
+                <li><span>ครึ่งวัน <small>เช้า หรือ บ่าย</small></span><b data-price="graduation.morning graduation.afternoon">3,500 บาท</b></li>
+                <li><span>เต็มวัน</span><b data-price="graduation.fullday">5,500 บาท</b></li>
               </ul>
               <ul class="service__list">
                 <li>บรีฟท่าโพสตลอดการถ่าย</li>
@@ -403,15 +403,15 @@
             <div class="service__body">
               <p class="service__tags">ยื่นมหาวิทยาลัย · ภาพโปรไฟล์</p>
               <h3 class="service__title">พอร์ตนักเรียน</h3>
-              <p class="service__price">เริ่มต้น <strong data-count="600">600</strong> บาท</p><!-- แก้: ราคาเริ่มต้น -->
+              <p class="service__price">เริ่มต้น <strong data-count="600" data-price-from="portfolio">600</strong> บาท</p><!-- แก้: ราคาเริ่มต้น -->
               <p class="service__text">ภาพพอร์ตและโปรไฟล์ที่ดูดีและเป็นตัวเอง หรือภาพกลุ่มกับเพื่อนก่อนจบ พร้อมช่วยแนะนำชุด สถานที่ และท่าโพส</p>
-              <!-- แก้: ราคาแต่ละแพ็กเกจ (ให้ตรงกับ BOOKING ใน js/data.js) -->
+              <!-- แก้: ราคาแต่ละแพ็กเกจ (ให้ตรงกับ BOOKING ใน js/data.js) · ตัวเลขที่มี data-price ถูกเขียนใหม่ตามราคาที่แก้ในแดชบอร์ด -->
               <ul class="service__prices">
-                <li><span>ถ่ายเดี่ยว <small>2 ชม. 1,000 บาท</small></span><b>600 บาท/ชม.</b></li>
-                <li><span>กลุ่มเล็ก 2–3 คน <small>2 ชม. 2,000 บาท</small></span><b>1,200 บาท/ชม.</b></li>
-                <li><span>กลุ่ม 4–6 คน</span><b>2,300 บาท/3 ชม.</b></li>
-                <li><span>กลุ่ม 6–10 คน</span><b>3,000 บาท/3 ชม.</b></li>
-                <li><span>ถ่ายทั้งห้อง <small>ราคาเริ่มต้น</small></span><b>4,000 บาท/3 ชม.</b></li>
+                <li><span>ถ่ายเดี่ยว <small data-price="portfolio.solo.pair" data-fmt="2 ชม. {} บาท">2 ชม. 1,000 บาท</small></span><b data-price="portfolio.solo" data-fmt="{} บาท/ชม.">600 บาท/ชม.</b></li>
+                <li><span>กลุ่มเล็ก 2–3 คน <small data-price="portfolio.small.pair" data-fmt="2 ชม. {} บาท">2 ชม. 2,000 บาท</small></span><b data-price="portfolio.small" data-fmt="{} บาท/ชม.">1,200 บาท/ชม.</b></li>
+                <li><span>กลุ่ม 4–6 คน</span><b data-price="portfolio.group6" data-fmt="{} บาท/3 ชม.">2,300 บาท/3 ชม.</b></li>
+                <li><span>กลุ่ม 6–10 คน</span><b data-price="portfolio.group10" data-fmt="{} บาท/3 ชม.">3,000 บาท/3 ชม.</b></li>
+                <li><span>ถ่ายทั้งห้อง <small>ราคาเริ่มต้น</small></span><b data-price="portfolio.class" data-fmt="{} บาท/3 ชม.">4,000 บาท/3 ชม.</b></li>
               </ul>
               <ul class="service__list">
                 <li>บรีฟท่าโพสตลอดการถ่าย</li>
@@ -433,14 +433,14 @@
             <div class="service__body">
               <p class="service__tags">ทำขวัญนาค · แห่นาค · พิธีอุปสมบท</p>
               <h3 class="service__title">งานอุปสมบท</h3>
-              <p class="service__price">เริ่มต้น <strong data-count="6000">6,000</strong> บาท</p><!-- แก้: ราคาเริ่มต้น -->
+              <p class="service__price">เริ่มต้น <strong data-count="6000" data-price-from="ordination">6,000</strong> บาท</p><!-- แก้: ราคาเริ่มต้น -->
               <p class="service__text">เก็บทุกช่วงเวลาแห่งบุญ ตั้งแต่ทำขวัญนาค แห่นาค จนถึงวันที่ได้ห่มผ้าเหลือง</p>
-              <!-- แก้: ราคาแต่ละแพ็กเกจ (ให้ตรงกับ BOOKING ใน js/data.js) -->
+              <!-- แก้: ราคาแต่ละแพ็กเกจ (ให้ตรงกับ BOOKING ใน js/data.js) · ตัวเลขที่มี data-price ถูกเขียนใหม่ตามราคาที่แก้ในแดชบอร์ด -->
               <ul class="service__prices">
-                <li><span>1 วัน</span><b>6,000 บาท</b></li>
-                <li><span>2 วัน</span><b>8,000 บาท</b></li>
-                <li><span>เพิ่มช่างภาพ <small>แพ็กเกจ 1 วัน</small></span><b>+3,500 บาท</b></li>
-                <li><span>เพิ่มช่างภาพ <small>แพ็กเกจ 2 วัน</small></span><b>+4,500 บาท</b></li>
+                <li><span>1 วัน</span><b data-price="ordination.day1">6,000 บาท</b></li>
+                <li><span>2 วัน</span><b data-price="ordination.day2">8,000 บาท</b></li>
+                <li><span>เพิ่มช่างภาพ <small>แพ็กเกจ 1 วัน</small></span><b data-price="ordination.+photographer.day1" data-fmt="+{} บาท">+3,500 บาท</b></li>
+                <li><span>เพิ่มช่างภาพ <small>แพ็กเกจ 2 วัน</small></span><b data-price="ordination.+photographer.day2" data-fmt="+{} บาท">+4,500 บาท</b></li>
               </ul>
               <ul class="service__list">
                 <li>เพิ่มช่างภาพแพ็กเกจ 2 วัน แถมระบบ QR Code ฟรี แขกสแกนดูรูปในงานได้ทันที</li>

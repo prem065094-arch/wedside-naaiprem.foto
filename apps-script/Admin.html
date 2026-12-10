@@ -112,6 +112,17 @@ input[type=date],input[type=time]{color-scheme:dark}
 .state i{width:9px;height:9px;border-radius:50%;background:var(--dim)}
 .state.ok i{background:var(--ok)} .state.wait i{background:var(--warn)} .state.bad i{background:var(--bad)}
 .rv{padding:12px 0;border-bottom:1px solid var(--line)} .rv:last-child{border-bottom:0}
+/* ราคา */
+.pr{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.pr:last-child{border-bottom:0}
+.pr__label{font-size:.92rem} .pr__label small{display:block;color:var(--dim);font-size:.78rem}
+.money{display:flex;align-items:center;gap:6px;justify-self:end}
+.money input{width:112px;min-height:40px;padding:6px 10px;border-radius:10px;background:var(--sf);border:1px solid var(--line2);color:var(--tx);text-align:right;font:500 1rem Prompt;font-variant-numeric:tabular-nums}
+.money span{font-size:.78rem;color:var(--mu);min-width:66px}
+.pr__hint{grid-column:1/-1;font-size:.8rem;color:var(--warn)} .pr__hint:empty{display:none}
+.pr.is-changed .money input{border-color:var(--warn)}
+.pr__hint button{color:var(--blue);text-decoration:underline;margin-left:6px;font-size:.8rem}
+.card__head{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-bottom:4px} .card__head h2{margin:0}
 code{background:var(--sf2);padding:1px 6px;border-radius:6px;font-size:.85em}
 </style>
 </head>
@@ -131,6 +142,7 @@ code{background:var(--sf2);padding:1px 6px;border-radius:6px;font-size:.85em}
       <button class="tab is-on" data-tab="home">ภาพรวม</button>
       <button class="tab" data-tab="bookings">การจอง</button>
       <button class="tab" data-tab="closed">ปิดรับ</button>
+      <button class="tab" data-tab="prices">ราคา</button>
       <button class="tab" data-tab="photos">รูปภาพบนเว็บ</button>
       <button class="tab" data-tab="reviews">รีวิว · ประกาศ</button>
       <button class="tab" data-tab="settings">ตั้งค่า</button>
@@ -179,6 +191,28 @@ code{background:var(--sf2);padding:1px 6px;border-radius:6px;font-size:.85em}
       <button class="btn btn--w" id="cAdd">+ ปิดรับวันนี้</button>
     </div>
     <div class="card"><h2>วันที่ปิดไว้</h2><div id="cList"></div></div>
+  </section>
+
+  <!-- ===== ราคา ===== -->
+  <section class="pane" id="p-prices">
+    <div class="loading" id="prLoading" hidden>กำลังโหลด…</div>
+    <div id="prBody" hidden>
+      <div class="card">
+        <h2>ราคาบนเว็บและระบบจอง</h2>
+        <p class="muted">แก้ตัวเลขแล้วกด <b>บันทึกขึ้นเว็บ</b> ราคาใหม่จะใช้ทุกที่พร้อมกัน: การ์ดบริการหน้าแรก · หน้าจองคิว (รวมค่าใช้จ่าย) · สรุปการจองที่ส่งลูกค้า</p>
+        <p class="dim" style="margin-top:6px">การจองที่เข้ามาก่อนเปลี่ยนราคา ยังใช้ยอดเดิมตามที่ลูกค้าจองไว้</p>
+      </div>
+      <div class="grid g2" id="prTypes"></div>
+      <div class="card">
+        <h2>มัดจำ</h2>
+        <div class="pr" style="border:0">
+          <div class="pr__label">ยอดมัดจำในสรุปการจอง<small>คิดเป็น % ของยอดรวม (ปัดเป็นหลักร้อย)</small></div>
+          <div class="money"><input type="number" inputmode="numeric" min="0" max="100" step="5" id="prDep"><span>%</span></div>
+          <div class="pr__hint" id="prDepHint" style="color:var(--mu)"></div>
+        </div>
+      </div>
+      <p class="dim">พรีเวดดิ้งและงานอื่นๆ ยังไม่มีราคาในระบบ (ลูกค้าเห็นว่า "สอบถามราคา") ถ้าอยากตั้งราคา บอก Claude ให้เพิ่มแพ็กเกจได้</p>
+    </div>
   </section>
 
   <!-- ===== รูปภาพ ===== -->
@@ -318,7 +352,7 @@ code{background:var(--sf2);padding:1px 6px;border-radius:6px;font-size:.85em}
   function go(tab) {
     $$('.tab').forEach((b) => b.classList.toggle('is-on', b.dataset.tab === tab));
     $$('.pane').forEach((p) => p.classList.toggle('is-on', p.id === 'p-' + tab));
-    if ((tab === 'photos' || tab === 'reviews') && !S && D) loadSite();
+    if ((tab === 'photos' || tab === 'reviews' || tab === 'prices') && !S && D) loadSite();
     window.scrollTo(0, 0);
   }
   $('#tabs').addEventListener('click', (e) => { const b = e.target.closest('.tab'); if (b) go(b.dataset.tab); });
@@ -334,7 +368,7 @@ code{background:var(--sf2);padding:1px 6px;border-radius:6px;font-size:.85em}
       renderHome(); renderBookings(); renderClosed(); renderSettings();
     } catch (e) { $('#boot').textContent = e.message; }
   }
-  $('#reload').addEventListener('click', () => { if (dirty && !confirm('มีการแก้รูป/รีวิวที่ยังไม่ได้บันทึก ต้องการรีเฟรชหรือไม่?')) return; S = null; admin = null; setDirty(false); load(); });
+  $('#reload').addEventListener('click', () => { if (dirty && !confirm('มีการแก้ที่ยังไม่ได้บันทึก ต้องการรีเฟรชหรือไม่?')) return; S = null; admin = null; setDirty(false); load(); });
 
   const active = () => D.bookings.filter((b) => b.status !== 'ยกเลิก');
 
@@ -487,15 +521,22 @@ code{background:var(--sf2);padding:1px 6px;border-radius:6px;font-size:.85em}
      รูปภาพ + รีวิว (ข้อมูลจาก GitHub)
      ========================================================= */
   async function loadSite() {
-    if (!D.github.ready) { $('#ghNeed').hidden = false; $('#rvBody').hidden = true; $('#rvLoading').hidden = false; $('#rvLoading').textContent = 'ต้องเชื่อม GitHub ก่อน (แท็บ ตั้งค่า)'; return; }
-    $('#photoLoading').hidden = false; $('#rvLoading').hidden = false;
+    if (!D.github.ready) {
+      $('#ghNeed').hidden = false;
+      ['#rvLoading', '#prLoading'].forEach((id) => { $(id).hidden = false; $(id).textContent = 'ต้องเชื่อม GitHub ก่อน (แท็บ ตั้งค่า)'; });
+      $('#rvBody').hidden = true; $('#prBody').hidden = true; return;
+    }
+    ['#photoLoading', '#rvLoading', '#prLoading'].forEach((id) => { $(id).hidden = false; $(id).textContent = 'กำลังโหลด…'; });
     try {
       S = await run('adminSite');
+      S.admin.prices = S.admin.prices || {};
+      if (S.admin.depositPercent === undefined) S.admin.depositPercent = null;
       admin = JSON.parse(JSON.stringify(S.admin));
       $('#photoLoading').hidden = true; $('#photoBody').hidden = false;
       $('#rvLoading').hidden = true; $('#rvBody').hidden = false;
-      renderPhotos(); renderReviews();
-    } catch (err) { $('#photoLoading').textContent = err.message; $('#rvLoading').textContent = err.message; }
+      $('#prLoading').hidden = true; $('#prBody').hidden = false;
+      renderPhotos(); renderReviews(); renderPrices();
+    } catch (err) { ['#photoLoading', '#rvLoading', '#prLoading'].forEach((id) => { $(id).textContent = err.message; }); }
   }
   const fileOf = (src) => src.split('/').pop();
   function thumb(src) {
@@ -628,11 +669,116 @@ code{background:var(--sf2);padding:1px 6px;border-radius:6px;font-size:.85em}
     setDirty(true); renderReviews();
   });
 
-  // บันทึกการแก้ (ซ่อนรูป / ลำดับ / ลบ / รีวิว / ประกาศ) เป็น commit เดียว
+  /* ---------- ราคา ----------
+     ราคาตั้งต้นมาจาก BOOKING ใน data.js (S.booking) · เก็บเฉพาะตัวที่ต่างจากตั้งต้นไว้ใน admin.prices
+     key ต้องตรงกับ applyAdminPrices() ใน js/data.js */
+  let FIELDS = {};
+  function priceFields(t) {
+    const out = [];
+    t.packages.forEach((p) => {
+      if (p.amount != null) out.push({ key: `${t.id}.${p.id}`, label: p.label, base: p.amount, unit: p.hourly && p.minHours ? `บาท/${p.minHours} ชม.` : 'บาท', note: p.from ? 'ราคาเริ่มต้น' : '' });
+      else if (p.hourlyRate != null) out.push({ key: `${t.id}.${p.id}`, label: p.label, base: p.hourlyRate, unit: 'บาท/ชม.', note: 'ราคาต่อชั่วโมง' });
+      if (p.pairRate != null) out.push({ key: `${t.id}.${p.id}.pair`, label: `${p.label} · เหมา 2 ชม.`, base: p.pairRate, unit: 'บาท', note: 'ราคาพิเศษเมื่อจอง 2 ชม.' });
+    });
+    (t.addons || []).forEach((a) => {
+      if (a.amount != null) out.push({ key: `${t.id}.+${a.id}`, label: `+ ${a.label}`, base: a.amount, unit: 'บาท', note: 'ตัวเลือกเพิ่ม' });
+      Object.keys(a.byPkg || {}).forEach((id) => {
+        const p = t.packages.find((x) => x.id === id);
+        out.push({ key: `${t.id}.+${a.id}.${id}`, label: `+ ${a.label}`, base: a.byPkg[id], unit: 'บาท', note: `ตัวเลือกเพิ่ม · แพ็กเกจ ${p ? p.label : id}`, pkgNote: `แพ็กเกจ ${p ? p.label : id}` });
+      });
+    });
+    return out.map((f) => Object.assign(f, { type: t.label }));
+  }
+  const priceNow = (f) => (Object.prototype.hasOwnProperty.call(admin.prices, f.key) ? admin.prices[f.key] : f.base);
+  function fromText(t) {
+    const nums = t.packages.map((p) => { const f = FIELDS[`${t.id}.${p.id}`]; return f ? priceNow(f) : null; }).filter((n) => n != null);
+    return nums.length ? `หน้าเว็บแสดง: เริ่มต้น ${baht(Math.min(...nums))} บาท` : '';
+  }
+  function priceHint(f) {
+    const v = priceNow(f);
+    if (v === f.base) return '';
+    const odd = v > f.base * 3 || v < f.base / 3 ? ' ⚠️ ต่างจากเดิมมาก ตรวจตัวเลขอีกครั้ง' : '';
+    return `ราคาตั้งต้น ${baht(f.base)} บาท${odd}<button data-reset="${esc(f.key)}">ใช้ราคาตั้งต้น</button>`;
+  }
+  function renderPrices() {
+    FIELDS = {};
+    const types = (S.booking || []).map((t) => ({ t, fields: priceFields(t) })).filter((x) => x.fields.length);
+    types.forEach(({ fields }) => fields.forEach((f) => { FIELDS[f.key] = f; }));
+    $('#prTypes').innerHTML = types.map(({ t, fields }) => `<div class="card" data-type="${esc(t.id)}">
+      <div class="card__head"><h2>${esc(t.label)}</h2><span class="dim" data-from="${esc(t.id)}">${esc(fromText(t))}</span></div>
+      ${fields.map((f) => `<div class="pr${priceNow(f) !== f.base ? ' is-changed' : ''}">
+        <label class="pr__label" for="pk-${esc(f.key)}">${esc(f.label)}${f.note ? `<small>${esc(f.note)}</small>` : ''}</label>
+        <div class="money"><input type="number" inputmode="numeric" min="0" step="50" id="pk-${esc(f.key)}" data-pk="${esc(f.key)}" value="${priceNow(f)}"><span>${esc(f.unit)}</span></div>
+        <div class="pr__hint">${priceHint(f)}</div></div>`).join('')}
+    </div>`).join('');
+    const dep = admin.depositPercent != null ? admin.depositPercent : S.depositPercent;
+    $('#prDep').value = dep;
+    depHint();
+  }
+  function depHint() {
+    const v = Number($('#prDep').value);
+    const ex = FIELDS['wedding.ceremony'] ? priceNow(FIELDS['wedding.ceremony']) : 5500;
+    $('#prDepHint').textContent = $('#prDep').value === '' ? '' : `เช่น งาน ${baht(ex)} บาท มัดจำ ${v}% = ${baht(Math.round((ex * v) / 100 / 100) * 100)} บาท${S.depositPercent !== v ? ` (ตั้งต้น ${S.depositPercent}%)` : ''}`;
+  }
+  function priceRow(key) {
+    const f = FIELDS[key]; const inp = document.getElementById('pk-' + key); if (!f || !inp) return;
+    const row = inp.closest('.pr');
+    row.classList.toggle('is-changed', priceNow(f) !== f.base);
+    row.querySelector('.pr__hint').innerHTML = priceHint(f);
+    const t = (S.booking || []).find((x) => x.id === key.split('.')[0]);
+    const from = t && $(`[data-from="${t.id}"]`); if (from) from.textContent = fromText(t);
+    depHint();
+  }
+  $('#prTypes').addEventListener('input', (e) => {
+    const key = e.target.dataset.pk; if (!key) return;
+    const f = FIELDS[key]; const raw = String(e.target.value).trim();
+    if (raw === '' || !/^\d+$/.test(raw) || Number(raw) > 1000000) return; // ช่องว่าง/ผิด = ยังไม่เปลี่ยน
+    const v = Number(raw);
+    if (v === f.base) delete admin.prices[key]; else admin.prices[key] = v;
+    priceRow(key); setDirty(true);
+  });
+  $('#prTypes').addEventListener('focusout', (e) => { // ออกจากช่องที่ว่าง/ผิด → ใส่ค่าที่ใช้อยู่กลับ
+    const key = e.target.dataset && e.target.dataset.pk; if (!key) return;
+    if (!/^\d+$/.test(String(e.target.value).trim())) e.target.value = priceNow(FIELDS[key]);
+  });
+  $('#prTypes').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-reset]'); if (!b) return;
+    const key = b.dataset.reset; delete admin.prices[key];
+    document.getElementById('pk-' + key).value = FIELDS[key].base; priceRow(key); setDirty(true);
+  });
+  $('#prDep').addEventListener('input', (e) => {
+    const raw = String(e.target.value).trim();
+    if (!/^\d+$/.test(raw) || Number(raw) > 100) return;
+    const v = Number(raw); admin.depositPercent = v === S.depositPercent ? null : v; depHint(); setDirty(true);
+  });
+  function priceChanges() {
+    const a = S.admin.prices || {}; const b = admin.prices || {}; const out = [];
+    new Set(Object.keys(a).concat(Object.keys(b))).forEach((k) => {
+      const f = FIELDS[k]; if (!f) return;
+      const was = k in a ? a[k] : f.base; const now = k in b ? b[k] : f.base;
+      if (was !== now) out.push(`• ${f.type} · ${f.label.replace(/^\+ /, '')}${f.pkgNote ? ` (${f.pkgNote})` : ''}: ${baht(was)} → ${baht(now)} บาท`);
+    });
+    const dw = S.admin.depositPercent != null ? S.admin.depositPercent : S.depositPercent;
+    const dn = admin.depositPercent != null ? admin.depositPercent : S.depositPercent;
+    if (dw !== dn) out.push(`• มัดจำ: ${dw}% → ${dn}%`);
+    return out;
+  }
+  function saveMessage() {
+    const a = S.admin; const b = admin; const j = JSON.stringify; const parts = [];
+    if (priceChanges().length) parts.push('ราคา');
+    if (j(a.photos) !== j(b.photos) || j(a.hidden) !== j(b.hidden) || delPending.length) parts.push('รูป');
+    if (j(a.reviews) !== j(b.reviews) || !!a.hideSampleReviews !== !!b.hideSampleReviews) parts.push('รีวิว');
+    if ((a.notice || '') !== (b.notice || '')) parts.push('ประกาศ');
+    return 'แก้' + (parts.join(' / ') || 'ข้อมูลเว็บ');
+  }
+
+  // บันทึกการแก้ (ราคา / ซ่อนรูป / ลำดับ / ลบ / รีวิว / ประกาศ) เป็น commit เดียว
   $('#saveGo').addEventListener('click', async (e) => {
+    const pc = priceChanges();
+    if (pc.length && !confirm(`ยืนยันเปลี่ยนราคาบนเว็บและระบบจอง?\n\n${pc.join('\n')}`)) return;
     e.target.disabled = true; $('#saveTxt').textContent = 'กำลังบันทึก…';
     try {
-      await run('adminCommit', admin, [], delPending.slice(), 'แก้รูป / รีวิว / ประกาศ');
+      await run('adminCommit', admin, [], delPending.slice(), saveMessage());
       S.admin = JSON.parse(JSON.stringify(admin)); delPending.length = 0; setDirty(false);
       toast('บันทึกแล้ว ✓ เว็บจะอัปเดตภายในประมาณ 1 นาที'); watchDeploy();
     } catch (err) { fail(err); }

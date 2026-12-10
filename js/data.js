@@ -477,6 +477,66 @@ const QUOTE = {
   ],
 };
 
+/* ---------- ราคาที่แก้จากแดชบอร์ด naaiprem ----------
+   ADMIN.prices ใน js/admin-data.js ทับตัวเลขใน BOOKING ด้านบน (ราคาในไฟล์นี้ = ราคาตั้งต้น)
+   key: 'type.pkg' = amount (หรือ hourlyRate ถ้าเป็นรายชั่วโมง) · 'type.pkg.pair' = pairRate
+        'type.+addon' = amount ของตัวเลือกเพิ่ม · 'type.+addon.pkg' = byPkg[pkg]
+   ADMIN.depositPercent ทับ QUOTE.depositPercent
+   main.js / quote.js เรียก applyAdminPrices() ก่อนใช้ BOOKING (main.js อัปเดตการ์ดบริการใน index.html ด้วย) */
+const fmtBaht = (n) => Number(n).toLocaleString('en-US');
+function pkgPriceText(p) {
+  if (p.amount != null) return `${p.from ? 'เริ่มต้น ' : ''}${fmtBaht(p.amount)} บาท${p.hourly && p.minHours ? ` / ${p.minHours} ชม.` : ''}`;
+  if (p.hourlyRate != null) return `${fmtBaht(p.hourlyRate)} บาท/ชม.${p.pairRate != null ? ` · 2 ชม. ${fmtBaht(p.pairRate)}` : ''}`;
+  return p.price;
+}
+function addonPriceText(t, a) {
+  if (a.byPkg) return Object.keys(a.byPkg).map((id) => `${(t.packages.find((p) => p.id === id) || { label: id }).label} +${fmtBaht(a.byPkg[id])} บาท`).join(' · ');
+  return a.amount != null ? `+${fmtBaht(a.amount)} บาท` : a.price;
+}
+function applyAdminPrices() {
+  if (applyAdminPrices.done) return false;
+  applyAdminPrices.done = true;
+  const A = typeof ADMIN !== 'undefined' && ADMIN ? ADMIN : {};
+  const P = A.prices || {};
+  const get = (k) => {
+    if (!Object.prototype.hasOwnProperty.call(P, k)) return null;
+    const v = Number(P[k]);
+    return Number.isFinite(v) && v >= 0 && v <= 1000000 ? Math.round(v) : null;
+  };
+  let any = false;
+  BOOKING.types.forEach((t) => {
+    let changed = false;
+    t.packages.forEach((p) => {
+      const main = p.amount != null ? 'amount' : p.hourlyRate != null ? 'hourlyRate' : null;
+      if (!main) return;
+      let c = false;
+      const v = get(`${t.id}.${p.id}`);
+      if (v != null && v !== p[main]) { p[main] = v; c = true; }
+      const w = p.pairRate != null ? get(`${t.id}.${p.id}.pair`) : null;
+      if (w != null && w !== p.pairRate) { p.pairRate = w; c = true; }
+      if (c) { p.price = pkgPriceText(p); changed = true; }
+    });
+    (t.addons || []).forEach((a) => {
+      let c = false;
+      const v = a.amount != null ? get(`${t.id}.+${a.id}`) : null;
+      if (v != null && v !== a.amount) { a.amount = v; c = true; }
+      Object.keys(a.byPkg || {}).forEach((id) => {
+        const x = get(`${t.id}.+${a.id}.${id}`);
+        if (x != null && x !== a.byPkg[id]) { a.byPkg[id] = x; c = true; }
+      });
+      if (c) { a.price = addonPriceText(t, a); any = true; }
+    });
+    if (changed) {
+      const min = Math.min(...t.packages.map((p) => (p.amount != null ? p.amount : p.hourlyRate)).filter((n) => n != null));
+      t.price = `เริ่มต้น ${fmtBaht(min)} บาท`;
+      any = true;
+    }
+  });
+  const d = Number(A.depositPercent);
+  if (A.depositPercent != null && A.depositPercent !== '' && Number.isFinite(d) && d >= 0 && d <= 100) QUOTE.depositPercent = Math.round(d);
+  return any;
+}
+
 /* ---------- รีวิวจากลูกค้า ----------
    TODO: เปลี่ยนเป็นรีวิวจริง (ควรมีครบทั้ง 4 ประเภทงาน)
    category ใช้คีย์เดียวกับ CATEGORIES */

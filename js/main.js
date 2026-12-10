@@ -1405,7 +1405,38 @@
   }
 
   /* ---------- ข้อมูลจากแดชบอร์ด (js/admin-data.js): รูปใหม่ / ซ่อนรูป / รีวิวจริง / ประกาศ ---------- */
+  // ราคาจากแดชบอร์ด → BOOKING (data.js) แล้วเขียนตัวเลขในการ์ดบริการใหม่ (index.html: data-price / data-price-from)
+  function applyPrices() {
+    if (typeof applyAdminPrices !== 'function' || !applyAdminPrices()) return;
+    const type = (id) => BOOKING.types.find((t) => t.id === id);
+    const val = (key) => {
+      const [tid, pid = '', extra] = key.split('.');
+      const t = type(tid);
+      if (!t) return null;
+      if (pid.startsWith('+')) {
+        const a = (t.addons || []).find((x) => x.id === pid.slice(1));
+        return a ? (extra ? (a.byPkg || {})[extra] : a.amount) : null;
+      }
+      const p = t.packages.find((x) => x.id === pid);
+      return p ? (extra === 'pair' ? p.pairRate : p.amount != null ? p.amount : p.hourlyRate) : null;
+    };
+    const nf = (n) => Number(n).toLocaleString('en-US');
+    $$('[data-price]').forEach((el) => {
+      const vals = [...new Set(el.dataset.price.split(' ').map(val).filter((v) => v != null))];
+      if (vals.length) el.textContent = (el.dataset.fmt || '{} บาท').replace('{}', vals.map(nf).join(' / '));
+    });
+    $$('[data-price-from]').forEach((el) => {
+      const t = type(el.dataset.priceFrom);
+      const nums = t ? t.packages.map((p) => (p.amount != null ? p.amount : p.hourlyRate)).filter((n) => n != null) : [];
+      if (!nums.length) return;
+      const min = Math.min(...nums);
+      el.dataset.count = String(min);
+      el.textContent = nf(min);
+    });
+  }
+
   function applyAdmin() {
+    if (typeof BOOKING !== 'undefined') applyPrices();
     if (typeof ADMIN === 'undefined' || !ADMIN) return;
     const hidden = new Set(ADMIN.hidden || []);
     const keep = (src) => !hidden.has(src);

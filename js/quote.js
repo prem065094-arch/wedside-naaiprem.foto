@@ -15,6 +15,7 @@
   const num = (v) => Math.max(0, Math.round(Number(v) || 0));
   const baht = (n) => Number(n || 0).toLocaleString('en-US');
   const SITE = 'https://wedside-naaipremfoto.vercel.app/';
+  if (typeof applyAdminPrices === 'function') applyAdminPrices(); // ราคาที่แก้ในแดชบอร์ด (js/admin-data.js)
   const TYPES = BOOKING.types;
   const DEP = BOOKING.deposit || {};
   const DRAFT_KEY = 'naaiprem-quote-draft';
@@ -106,6 +107,14 @@
     else { s.pkgFree = left || t.label; s.price = num(totalTxt.replace(/[^\d]/g, '')); } // จับคู่ไม่ได้ → ใช้ข้อความ/ยอดจากชีต
     if (p && p.hourly) s.start = (s.time.match(/^(\d{2}:\d{2})/) || [])[1] || s.start;
     s.perks = defaultPerks(s);
+    // ล็อกราคาตามที่ลูกค้าจอง: ถ้าเปลี่ยนราคาในแดชบอร์ดทีหลัง ยอดในชีตยังเป็นยอดเดิม
+    // → ไม่แยกรายการตามราคาใหม่ แต่รวมแพ็กเกจ + ตัวเลือกเพิ่มเป็นบรรทัดเดียวในยอดที่จองไว้
+    const booked = num(totalTxt.replace(/[^\d]/g, ''));
+    if (p && booked && booked !== compute(s).total) {
+      const names = (t.addons || []).filter((a) => s.addons.includes(a.id)).map((a) => a.label);
+      if (names.length) s.pkgFree = [p.label, ...names].join(' + ');
+      s.price = booked;
+    }
     const total = compute(s).total;
     s.deposit = s.depPct ? Math.round((total * s.depPct) / 100 / 100) * 100 : 0;
     return s;
